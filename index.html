@@ -1,0 +1,1483 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7c5cff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Repertorio">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Repertorio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/chessground.base.css">
+<link rel="stylesheet" href="lib/chessground.cburnett.css">
+<style>
+  :root {
+    --bg: #fff6e9; --card: #ffffff; --ink: #2b2250; --muted: #7d76a0;
+    --brand: #7c5cff; --brand-2: #ff7ac6; --brand-dark: #5a3fd6;
+    --ok: #22c55e; --ok-soft: #dcfce7; --warn: #ff9f1c; --warn-soft: #fff1db;
+    --late: #ef4444; --late-soft: #ffe1e1;
+    --line: #ece6ff; --shadow: 0 6px 0 rgba(43,34,80,.12); --radius: 22px;
+    --sq-light: #f6f1ff; --sq-dark: #b4a2f5;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17132b; --card: #241e42; --ink: #f4f0ff; --muted: #a9a2cc;
+      --line: #3a3166; --ok-soft: #173b28; --warn-soft: #3d2c12; --late-soft: #3f1a22;
+      --shadow: 0 6px 0 rgba(0,0,0,.35); --sq-light: #e9e2ff; --sq-dark: #8b75e6;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 8% 6%, rgba(255,122,198,.18) 0 120px, transparent 121px),
+      radial-gradient(circle at 94% 20%, rgba(124,92,255,.16) 0 160px, transparent 161px),
+      radial-gradient(circle at 80% 96%, rgba(255,159,28,.14) 0 140px, transparent 141px);
+    background-attachment: fixed;
+    color: var(--ink);
+    font: 500 16px/1.4 "Nunito", ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+    min-height: 100vh;
+    padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 120px);
+  }
+  body.full { padding-bottom: calc(env(safe-area-inset-bottom) + 24px); }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  .narrow { max-width: 760px; margin: 0 auto; }
+  h1, h2, h3 { font-family: "Baloo 2", ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
+  button { font: inherit; color: inherit; }
+
+  /* ---------- header ---------- */
+  header { display: flex; align-items: center; gap: 14px; padding-block: 18px 4px; max-width: 760px; margin: 0 auto; }
+  body.full header { display: none; }
+  .mascot { width: 64px; height: 64px; flex: none; display: grid; place-items: center; font-size: 38px; background: var(--card); border-radius: 50%; box-shadow: var(--shadow); border: 3px solid var(--line); animation: bob 3s ease-in-out infinite; cursor: pointer; user-select: none; }
+  @keyframes bob { 50% { transform: translateY(-6px) rotate(-4deg); } }
+  .head-txt { flex: 1; min-width: 0; }
+  header h1 { margin: 0; font-size: clamp(26px, 6vw, 36px); line-height: 1; }
+  header h1 span { color: var(--brand); }
+  .bubble { color: var(--muted); font-weight: 700; margin-top: 4px; font-size: 15px; }
+  .round-btn { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); font-size: 19px; cursor: pointer; box-shadow: 0 3px 0 rgba(43,34,80,.1); position: relative; display: grid; place-items: center; flex: none; }
+  .round-btn:active { transform: scale(.9); }
+  .round-btn .dot { position: absolute; right: 2px; top: 2px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--card); background: var(--muted); }
+  .round-btn.ok .dot { background: var(--ok); } .round-btn.err .dot { background: var(--late); }
+  .round-btn.sync .dot { background: var(--warn); animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { transform: scale(1.4); } }
+  .head-btns { display: flex; gap: 8px; align-self: flex-start; margin-top: 4px; }
+
+  /* ---------- generic ---------- */
+  .chip { font-weight: 800; font-size: 13px; color: var(--brand); background: transparent; border: 2px solid var(--brand); border-radius: 99px; padding: 6px 12px; cursor: pointer; transition: transform .1s, background .2s; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+  .chip:hover { background: rgba(124,92,255,.1); }
+  .chip:active { transform: scale(.93); }
+  .chip.on { background: var(--brand); color: #fff; }
+  .chip.danger { color: var(--late); border-color: var(--late); }
+  .chip.muted { color: var(--muted); border-color: var(--line); }
+  .chip.sm { padding: 3px 10px; }
+  .chip:disabled { opacity: .45; cursor: default; }
+  .btn { font: 800 17px "Baloo 2", ui-rounded, system-ui, sans-serif; color: #fff; cursor: pointer; background: linear-gradient(135deg, var(--brand), var(--brand-2)); border: 0; border-radius: 16px; padding: 11px 22px; box-shadow: 0 5px 0 var(--brand-dark); transition: transform .1s, box-shadow .1s; }
+  .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--brand-dark); }
+  .btn:disabled { filter: grayscale(.8); opacity: .6; cursor: default; }
+  .btn.green { background: linear-gradient(135deg, #22c55e, #14b8a6); box-shadow: 0 5px 0 #0f766e; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .chips.center { justify-content: center; }
+  input[type=text], input[type=number], select, textarea { font: inherit; font-weight: 700; color: var(--ink); background: var(--bg); border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; outline: none; width: 100%; min-width: 0; }
+  textarea { resize: vertical; min-height: 64px; font-weight: 600; }
+  input:focus, textarea:focus, select:focus { border-color: var(--brand); }
+  .section-title { display: flex; align-items: center; gap: 8px; margin: 22px 0 10px; font-size: 21px; }
+  .section-title small { font-family: "Nunito", system-ui, sans-serif; color: var(--muted); font-size: 14px; }
+  .muted { color: var(--muted); font-weight: 700; }
+  .card { background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
+  .empty { text-align: center; padding: 26px 16px; color: var(--muted); font-weight: 700; }
+  .empty .big { font-size: 64px; display: block; animation: bob 3s ease-in-out infinite; }
+  .nav-btn { width: 42px; height: 42px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); font-size: 20px; font-weight: 800; cursor: pointer; box-shadow: 0 3px 0 rgba(43,34,80,.1); flex: none; }
+  .nav-btn:active { transform: translateY(2px); }
+  .nav-btn:disabled { opacity: .4; }
+
+  /* ---------- chapters ---------- */
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .chap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .chap-card { display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer; background: var(--card); border: 3px solid var(--line); border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--shadow); transition: transform .15s, border-color .2s; animation: pop .35s cubic-bezier(.3,1.6,.5,1); }
+  .chap-card:hover { transform: translateY(-3px) rotate(-.5deg); border-color: var(--brand); }
+  @keyframes pop { from { transform: scale(.7); opacity: 0; } }
+  .cc-emoji { font-size: 34px; flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 16px; }
+  .cc-emoji.w { background: #fff; border: 2px solid var(--line); }
+  .cc-emoji.b { background: #2b2250; }
+  .cc-body { flex: 1; min-width: 0; }
+  .cc-body b { display: block; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cc-body small { color: var(--muted); font-weight: 700; }
+  .mbar { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 6px; display: flex; }
+  .mbar i { display: block; height: 100%; }
+  .due-badge { flex: none; background: var(--warn); color: #fff; font-weight: 800; font-size: 13px; padding: 3px 9px; border-radius: 99px; animation: wiggle 2.5s infinite; }
+  @keyframes wiggle { 0%, 85%, 100% { transform: none; } 90% { transform: rotate(-10deg); } 95% { transform: rotate(10deg); } }
+
+  /* ---------- board ---------- */
+  .board-wrap { width: min(100%, 560px, calc(100dvh - 290px)); min-width: 260px; margin: 0 auto; border-radius: 14px; padding: 6px; background: linear-gradient(135deg, var(--brand), var(--brand-2)); box-shadow: 0 8px 0 var(--brand-dark), 0 16px 34px rgba(124,92,255,.3); }
+  @media (max-width: 400px) { .board-wrap { min-width: 0; } }
+  .board { width: 100%; aspect-ratio: 1 / 1; position: relative; border-radius: 9px; overflow: hidden; }
+  .board.shake { animation: bshake .4s; }
+  @keyframes bshake { 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+  .board.flash-ok::after, .board.flash-bad::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 5; animation: flash .6s forwards; }
+  .board.flash-ok::after { box-shadow: inset 0 0 0 8px #22c55e; }
+  .board.flash-bad::after { box-shadow: inset 0 0 0 8px #ef4444; }
+  @keyframes flash { to { opacity: 0; } }
+  cg-board { background-color: var(--sq-light); background-image: repeating-conic-gradient(var(--sq-dark) 0 25%, var(--sq-light) 0 50%); background-size: 25% 25%; }
+  cg-board square.last-move { background-color: rgba(255, 196, 0, .45); }
+  cg-board square.selected { background-color: rgba(255, 122, 198, .55); }
+  cg-board square.move-dest { background: radial-gradient(rgba(124, 92, 255, .55) 22%, transparent 0); }
+  cg-board square.oc.move-dest { background: radial-gradient(transparent 0%, transparent 79%, rgba(124, 92, 255, .45) 80%); }
+  cg-board square.check { background: radial-gradient(ellipse at center, rgba(255, 0, 0, 1) 0%, rgba(231, 0, 0, 1) 25%, rgba(169, 0, 0, 0) 89%, rgba(158, 0, 0, 0) 100%); }
+  .cg-wrap coords { font-weight: 800; font-family: "Nunito", system-ui, sans-serif; }
+  .cg-wrap coords coord { color: var(--sq-dark) !important; }
+  .cg-wrap coords.ranks coord:nth-child(odd), .cg-wrap coords.files coord:nth-child(odd) { color: var(--sq-light) !important; }
+  .orientation-black .cg-wrap coords.ranks coord:nth-child(odd), .orientation-black .cg-wrap coords.files coord:nth-child(odd) { color: var(--sq-light) !important; }
+  .ctrl { display: flex; gap: 8px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+
+  /* ---------- editor ---------- */
+  .ed-top { display: flex; align-items: center; gap: 10px; padding-block: 14px 12px; }
+  .ed-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+  .ed-title .cc-emoji { width: 44px; height: 44px; font-size: 28px; }
+  .ed-title b { display: block; font: 800 20px/1.1 "Baloo 2", ui-rounded, system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ed-title small { color: var(--muted); font-weight: 700; }
+  .ed-grid { display: grid; gap: 18px; }
+  @media (min-width: 900px) { .ed-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; } .ed-right { max-height: calc(100dvh - 110px); overflow: auto; padding-right: 4px; } }
+  .ed-right { display: grid; gap: 12px; align-content: start; }
+  .ed-info { font-weight: 800; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .turn-pill { font-size: 13px; padding: 2px 10px; border-radius: 99px; font-weight: 800; border: 2px solid var(--ink); }
+  .turn-pill.w { background: #fff; color: #2b2250; } .turn-pill.b { background: #2b2250; color: #fff; }
+  .seg { display: flex; background: var(--line); border-radius: 14px; padding: 4px; gap: 4px; }
+  .seg button { flex: 1; border: 0; background: none; border-radius: 10px; padding: 8px; font-weight: 800; cursor: pointer; color: var(--muted); }
+  .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 2px 0 rgba(43,34,80,.12); }
+  .panel { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 12px; max-height: 420px; overflow: auto; }
+  @media (min-width: 900px) { .panel { max-height: none; } }
+  .tree { line-height: 2; font-weight: 700; }
+  .mv { cursor: pointer; padding: 1px 5px; border-radius: 7px; white-space: nowrap; display: inline-block; line-height: 1.5; }
+  .mv:hover { background: var(--line); }
+  .mv.me { color: var(--brand); font-weight: 800; }
+  .mv.cur { background: var(--brand); color: #fff; }
+  .mv i { font-style: normal; font-size: 10px; vertical-align: super; margin-left: 1px; }
+  .mv .num { color: var(--muted); font-weight: 700; margin-right: 2px; }
+  .mv.cur .num { color: #fff; }
+  .vars { border-left: 3px solid var(--line); margin: 2px 0 2px 6px; padding-left: 10px; font-size: 14px; }
+  .var { display: block; }
+  .var::before { content: "↳ "; color: var(--muted); }
+  .cmt { color: var(--muted); font-style: italic; font-weight: 600; font-size: 14px; margin: 0 4px; }
+  .line-row { display: flex; gap: 10px; align-items: center; padding: 8px 4px; border-bottom: 2px dashed var(--line); cursor: pointer; }
+  .line-row:last-child { border-bottom: 0; }
+  .line-row input { width: 22px; height: 22px; flex: none; accent-color: var(--brand); }
+  .line-row .lt { flex: 1; min-width: 0; font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .line-row .lv { flex: none; font-size: 15px; }
+
+  /* ---------- trainer ---------- */
+  .tr-top { display: flex; align-items: center; gap: 12px; padding-block: 14px 8px; max-width: 560px; margin: 0 auto; }
+  .tr-prog { flex: 1; height: 16px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .tr-prog i { display: block; height: 100%; width: 0; border-radius: 99px; background: repeating-linear-gradient(45deg, var(--brand) 0 14px, var(--brand-2) 14px 28px); background-size: 40px 40px; animation: stripes 1s linear infinite; transition: width .5s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes stripes { to { background-position: 40px 0; } }
+  .combo { font: 800 18px "Baloo 2", ui-rounded, system-ui, sans-serif; color: var(--warn); min-width: 54px; text-align: right; }
+  .combo.big { animation: boing .4s; }
+  @keyframes boing { 40% { transform: scale(1.5) rotate(-8deg); } }
+  .tr-head { text-align: center; font-weight: 800; color: var(--muted); font-size: 14px; margin-bottom: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 560px; margin-inline: auto; }
+  .tr-msg { max-width: 560px; margin: 18px auto 0; display: flex; gap: 12px; align-items: center; background: var(--card); border: 3px solid var(--line); border-radius: 20px; padding: 10px 14px; box-shadow: var(--shadow); min-height: 64px; transition: border-color .2s, background .2s; }
+  .tr-msg.ok { border-color: var(--ok); background: var(--ok-soft); }
+  .tr-msg.bad { border-color: var(--late); background: var(--late-soft); }
+  .tr-msg.learn { border-color: var(--warn); background: var(--warn-soft); }
+  .tr-face { font-size: 34px; flex: none; }
+  .tr-text { font-weight: 800; }
+  .tr-cmt { max-width: 560px; margin: 10px auto 0; font-weight: 600; font-style: italic; color: var(--muted); background: var(--card); border-left: 4px solid var(--brand); border-radius: 10px; padding: 8px 12px; }
+  .tr-btns { margin-top: 14px; }
+  .xp-float { position: fixed; z-index: 90; pointer-events: none; font: 800 22px "Baloo 2", ui-rounded, system-ui, sans-serif; color: var(--brand); text-shadow: 0 2px 0 #fff; animation: floatUp 1s forwards; }
+  @keyframes floatUp { to { transform: translateY(-60px); opacity: 0; } }
+  .summary { text-align: center; max-width: 520px; margin: 30px auto; }
+  .summary .big { font-size: 80px; display: block; animation: bob 2s ease-in-out infinite; }
+  .sum-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 18px 0; }
+
+  /* ---------- hub / stats ---------- */
+  .hub { display: grid; gap: 14px; margin-top: 16px; }
+  .hub-card { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .hub-card .hc-emoji { font-size: 40px; flex: none; }
+  .hub-card .hc-body { flex: 1; min-width: 180px; }
+  .hub-card h3 { margin: 0; font-size: 20px; }
+  .hub-card p { margin: 2px 0 0; color: var(--muted); font-weight: 700; }
+  .goal { display: flex; gap: 16px; align-items: center; }
+  .ring { --p: 0; width: 84px; height: 84px; border-radius: 50%; flex: none; display: grid; place-items: center; background: conic-gradient(var(--ok) calc(var(--p) * 1%), var(--line) 0); }
+  .ring em { font-style: normal; width: 64px; height: 64px; border-radius: 50%; background: var(--card); display: grid; place-items: center; font: 800 18px "Baloo 2", ui-rounded, system-ui, sans-serif; }
+  .stats4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+  @media (max-width: 520px) { .stats4 { grid-template-columns: repeat(2, 1fr); } }
+  .stat { background: var(--card); border-radius: 18px; padding: 10px 6px; text-align: center; box-shadow: var(--shadow); border: 2px solid var(--line); }
+  .stat b { display: block; font: 800 24px/1.1 "Baloo 2", ui-rounded, system-ui, sans-serif; }
+  .stat small { color: var(--muted); font-weight: 700; font-size: 12px; }
+  .bars7 { display: flex; align-items: flex-end; gap: 8px; height: 150px; background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); padding: 14px 12px 8px; }
+  .bar7 { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+  .bar7 i { width: 100%; max-width: 40px; border-radius: 10px 10px 4px 4px; background: linear-gradient(180deg, var(--brand-2), var(--brand)); min-height: 4px; }
+  .bar7.warn i { background: linear-gradient(180deg, #ffc46b, var(--warn)); }
+  .bar7 small { font-weight: 800; font-size: 11px; color: var(--muted); text-transform: uppercase; }
+  .bar7 em { font-style: normal; font-size: 11px; font-weight: 800; color: var(--muted); }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin-right: 5px; }
+  .mrow { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 10px 12px; margin-bottom: 8px; }
+  .mrow-top { display: flex; justify-content: space-between; gap: 10px; font-weight: 800; }
+  .mrow-top span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fsel { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+
+  /* ---------- tabs ---------- */
+  .tabs { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 12px); display: flex; gap: 4px; background: var(--card); border: 2px solid var(--line); border-radius: 24px; padding: 6px; box-shadow: 0 10px 30px rgba(43,34,80,.2); z-index: 30; width: min(440px, calc(100% - 32px)); }
+  body.full .tabs { display: none; }
+  .tab { flex: 1; border: 0; background: none; font-weight: 800; font-size: 12px; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; border-radius: 18px; cursor: pointer; }
+  .tab span { font-size: 22px; transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
+  .tab.on { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; }
+  .tab.on span { transform: scale(1.15) rotate(-6deg); }
+
+  /* ---------- dialogs ---------- */
+  dialog { border: 0; border-radius: var(--radius); padding: 20px; width: min(520px, calc(100% - 24px)); max-height: calc(100dvh - 40px); overflow-y: auto; background: var(--card); color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+  dialog::backdrop { background: rgba(23,19,43,.5); backdrop-filter: blur(3px); }
+  dialog h2 { margin: 0 0 12px; }
+  dialog h3 { margin: 0 0 8px; font-size: 18px; }
+  .fgrid { display: grid; gap: 14px; }
+  .field > label { display: block; font-weight: 800; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+  .dlg-actions { display: flex; gap: 10px; justify-content: flex-end; align-items: center; flex-wrap: wrap; margin-top: 18px; }
+  .dlg-actions .spacer { flex: 1; }
+  .emoji-row { display: flex; flex-wrap: wrap; gap: 4px; }
+  .emoji-row button { font-size: 24px; border: 2px solid transparent; background: var(--bg); border-radius: 12px; width: 44px; height: 44px; cursor: pointer; }
+  .emoji-row button.on { border-color: var(--brand); transform: scale(1.1); }
+  .promo { display: flex; gap: 10px; justify-content: center; }
+  .promo button { width: 64px; height: 64px; font-size: 44px; border-radius: 16px; border: 2px solid var(--line); background: var(--bg); cursor: pointer; }
+  .set-sec { border-top: 2px dashed var(--line); padding-top: 14px; margin-top: 14px; }
+  .set-sec p { margin: 0 0 10px; color: var(--muted); font-weight: 700; font-size: 14px; }
+  .steps { margin: 0 0 12px; padding-left: 22px; color: var(--muted); font-weight: 700; font-size: 14px; display: grid; gap: 6px; }
+  .steps b { color: var(--ink); }
+  .set-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .set-grid label { font-size: 12px; font-weight: 800; color: var(--muted); }
+  .row { display: flex; gap: 10px; align-items: center; }
+
+  /* ---------- toast & confetti ---------- */
+  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 100px); z-index: 95; transform: translate(-50%, 300%); opacity: 0; visibility: hidden; transition: transform .4s cubic-bezier(.3,1.6,.5,1), opacity .2s, visibility .4s; background: var(--ink); color: var(--bg); padding: 12px 20px; border-radius: 99px; font-weight: 800; box-shadow: 0 8px 24px rgba(0,0,0,.25); max-width: calc(100% - 32px); text-align: center; }
+  .toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
+  .toast .chip { margin-left: 10px; color: inherit; border-color: currentColor; padding: 2px 10px; }
+  .confetti { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 96; width: 10px; height: 14px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="mascot" id="mascot">🦄</div>
+  <div class="head-txt">
+    <h1>Reper<span>torio</span></h1>
+    <div class="bubble" id="bubble">Pronto a studiare le aperture?</div>
+  </div>
+  <div class="head-btns">
+    <button class="round-btn" id="syncBtn" title="Sincronizzazione">☁️<i class="dot"></i></button>
+    <button class="round-btn" id="setBtn" title="Impostazioni">⚙️</button>
+  </div>
+</header>
+<div class="wrap"><main id="main"></main></div>
+
+<nav class="tabs" id="tabs">
+  <button class="tab" data-view="rep"><span>📚</span>Repertorio</button>
+  <button class="tab" data-view="train"><span>🧠</span>Allenati</button>
+  <button class="tab" data-view="stats"><span>📊</span>Progressi</button>
+</nav>
+
+<!-- capitolo -->
+<dialog id="chapDlg">
+  <form id="chapForm" novalidate autocomplete="off">
+    <h2 id="chapHead">📖 Nuovo capitolo</h2>
+    <div class="fgrid">
+      <div class="field"><label for="cName">Nome</label><input type="text" id="cName" maxlength="60" placeholder="es. Siciliana Najdorf, Contro il Londra…"></div>
+      <div class="field"><label>Lo gioco con</label>
+        <div class="chips" id="cColor"><button type="button" class="chip" data-c="w">♔ Il Bianco</button><button type="button" class="chip" data-c="b">♚ Il Nero</button></div>
+      </div>
+      <div class="field"><label>Icona</label><div class="emoji-row" id="cEmoji"></div></div>
+    </div>
+    <div class="dlg-actions"><span class="spacer"></span><button type="button" class="chip muted" data-close>Annulla</button><button type="submit" class="btn">Salva ✨</button></div>
+  </form>
+</dialog>
+
+<!-- import -->
+<dialog id="impDlg">
+  <h2>📥 Importa PGN</h2>
+  <div class="fgrid">
+    <p class="muted" style="margin:0">Incolla un PGN (anche con varianti e commenti) da Lichess, Chess.com, ChessBase… oppure scegli un file.</p>
+    <textarea id="impText" rows="6" placeholder="1. e4 c5 2. Nf3 d6 (2... Nc6 3. d4) 3. d4 cxd4 …"></textarea>
+    <div class="chips"><button type="button" class="chip" id="impFileBtn">📂 Scegli file .pgn</button><input type="file" id="impFile" accept=".pgn,text/plain,application/x-chess-pgn" hidden><span class="muted" id="impFileName"></span></div>
+    <div class="field"><label for="impTarget">Dove lo metto?</label><select id="impTarget"></select></div>
+    <div id="impNewOpts" class="fgrid">
+      <div class="field"><label>Lo gioco con</label><div class="chips" id="impColor"><button type="button" class="chip" data-c="w">♔ Il Bianco</button><button type="button" class="chip" data-c="b">♚ Il Nero</button></div></div>
+      <div class="field"><label for="impName">Nome del capitolo</label><input type="text" id="impName" maxlength="60" placeholder="Lascia vuoto per usare il nome nel PGN"></div>
+      <label class="row muted"><input type="checkbox" id="impSplit" style="width:20px;height:20px;accent-color:var(--brand)"> Un capitolo per ogni partita/capitolo del file (es. studi Lichess)</label>
+    </div>
+  </div>
+  <div class="dlg-actions"><span class="spacer"></span><button type="button" class="chip muted" data-close>Annulla</button><button type="button" class="btn" id="impGo">Importa 🚀</button></div>
+</dialog>
+
+<!-- domanda -->
+<dialog id="askDlg"><h2 id="askTitle"></h2><p id="askText" class="muted" style="margin-top:0;white-space:pre-line"></p><div class="dlg-actions" id="askBtns"></div></dialog>
+
+<!-- promozione -->
+<dialog id="promoDlg"><h2 style="text-align:center">👑 Promuovi a…</h2><div class="promo" id="promoBtns"></div></dialog>
+
+<!-- esporta -->
+<dialog id="expDlg">
+  <h2>📤 Esporta PGN</h2>
+  <textarea id="expText" rows="10" readonly></textarea>
+  <div class="dlg-actions"><button type="button" class="chip" id="expCopy">📋 Copia</button><button type="button" class="chip" id="expDown">💾 Scarica</button><span class="spacer"></span><button type="button" class="btn" data-close>Fatto</button></div>
+</dialog>
+
+<!-- impostazioni -->
+<dialog id="setDlg">
+  <h2>⚙️ Impostazioni</h2>
+  <div><h3>☁️ Sincronizza Mac e iPhone</h3><div id="syncBox"></div></div>
+  <div class="set-sec">
+    <h3>🧠 Allenamento</h3>
+    <div class="set-grid">
+      <div><label for="sGoal">Obiettivo mosse al giorno</label><input type="number" id="sGoal" min="5" max="500"></div>
+      <div><label for="sNew">Linee nuove per sessione</label><input type="number" id="sNew" min="1" max="50"></div>
+    </div>
+    <div style="margin-top:10px"><label class="muted" style="font-size:12px">Velocità mosse dell'avversario</label>
+      <div class="chips" id="sSpeed"><button class="chip sm" data-sp="slow">🐢 Lenta</button><button class="chip sm" data-sp="normal">🐇 Normale</button><button class="chip sm" data-sp="fast">⚡ Veloce</button></div></div>
+    <div style="margin-top:10px"><label class="muted" style="font-size:12px">Notazione</label>
+      <div class="chips" id="sNot"><button class="chip sm" data-not="fig">♘f3</button><button class="chip sm" data-not="it">Cf3</button><button class="chip sm" data-not="en">Nf3</button></div></div>
+    <div style="margin-top:10px" class="chips"><button class="chip sm" id="sSound">🔊 Suoni</button></div>
+  </div>
+  <div class="set-sec">
+    <h3>💾 Backup</h3>
+    <div class="chips"><button class="chip" id="bkExport">💾 Esporta tutto</button><button class="chip" id="bkImport">📂 Importa backup</button><input type="file" id="bkFile" accept="application/json" hidden></div>
+  </div>
+  <div class="set-sec"><p style="font-size:12px">Scacchiera: chessground (Lichess, GPL-3) · Regole: chess.js (BSD-2) · Pezzi: cburnett (CC BY-SA 3.0).</p></div>
+  <div class="dlg-actions"><button class="btn" data-close>Fatto</button></div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { Chess, DEFAULT_POSITION } from './lib/chess.js';
+import { Chessground } from './lib/chessground.min.js';
+
+// =====================================================================
+//  Utilità
+// =====================================================================
+const KEY = 'repertorio.v1', SYNC_KEY = 'repertorio.sync', SET_KEY = 'repertorio.settings', DEV_KEY = 'repertorio.device', VIEW_KEY = 'repertorio.view';
+const $ = (s) => document.querySelector(s);
+const pad = (n) => String(n).padStart(2, '0');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rd = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const wr = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const sortKeys = (v) => { if (Array.isArray(v)) return v.map(sortKeys); if (v && typeof v === 'object') { const o = {}; for (const k of Object.keys(v).sort()) if (v[k] !== undefined) o[k] = sortKeys(v[k]); return o; } return v; };
+const stable = (v) => JSON.stringify(sortKeys(v));
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const todayStr = () => ymd(new Date());
+const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); const x = new Date(y, m - 1, d + n); return ymd(x); };
+const DOW = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function fmtIn(ms) {
+  if (ms <= 0) return 'adesso';
+  const m = Math.round(ms / 60000); if (m < 60) return `${m} min`;
+  const h = Math.round(m / 60); if (h < 24) return `${h} ${h === 1 ? 'ora' : 'ore'}`;
+  const d = Math.round(h / 24); return `${d} ${d === 1 ? 'giorno' : 'giorni'}`;
+}
+
+// =====================================================================
+//  Impostazioni & dati
+// =====================================================================
+let settings = { goal: 30, newLines: 5, speed: 'normal', notation: 'fig', sound: true, ...(rd(SET_KEY) || {}) };
+const saveSettings = () => wr(SET_KEY, settings);
+const DEVICE = rd(DEV_KEY) || (() => { const d = uid(); wr(DEV_KEY, d); return d; })();
+const emptyState = () => ({ v: 1, chapters: {}, deleted: {}, srs: {}, stats: {} });
+function normalize(s) {
+  if (!s || typeof s !== 'object') return emptyState();
+  return { v: 1, chapters: s.chapters || {}, deleted: s.deleted || {}, srs: s.srs || {}, stats: s.stats || {} };
+}
+let state = normalize(rd(KEY));
+function persist() { wr(KEY, state); }
+function save() { persist(); scheduleSync(); }
+function merge(a, b) {
+  const out = emptyState();
+  for (const src of [a, b]) for (const [id, ts] of Object.entries(src.deleted || {})) out.deleted[id] = Math.max(out.deleted[id] || 0, ts);
+  const ids = new Set([...Object.keys(a.chapters || {}), ...Object.keys(b.chapters || {})]);
+  for (const id of ids) {
+    const x = a.chapters[id], y = b.chapters[id];
+    const c = x && y ? ((y.updatedAt || 0) > (x.updatedAt || 0) ? y : x) : (x || y);
+    if ((out.deleted[id] || 0) >= (c.updatedAt || 0)) continue;
+    out.chapters[id] = c;
+  }
+  for (const src of [b, a]) for (const [k, v] of Object.entries(src.srs || {})) if (!out.srs[k] || (v.ts || 0) > (out.srs[k].ts || 0)) out.srs[k] = v;
+  for (const src of [b, a]) for (const [dev, days] of Object.entries(src.stats || {})) {
+    const o = out.stats[dev] = out.stats[dev] || {};
+    for (const [d, v] of Object.entries(days)) if (!o[d] || (v.ts || 0) > (o[d].ts || 0)) o[d] = v;
+  }
+  return out;
+}
+
+// =====================================================================
+//  Albero delle mosse
+// =====================================================================
+// capitolo: { id, name, emoji, color:'w'|'b', startFen, nodes:{ root:{ch:[]}, id:{san, c, ch:[]} }, createdAt, updatedAt }
+const chapters = () => Object.values(state.chapters).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+const treeCache = new Map();
+function tree(ch) {
+  const hit = treeCache.get(ch.id);
+  if (hit && hit.u === ch.updatedAt && hit.ch === ch) return hit;
+  const rootFen = ch.startFen || DEFAULT_POSITION;
+  const f = rootFen.split(' ');
+  const info = { root: { fen: rootFen, parent: null, ply: 0, base: (+f[5] - 1) * 2 + (f[1] === 'b' ? 1 : 0), turn: f[1] } };
+  const stack = ['root'];
+  while (stack.length) {
+    const id = stack.pop(), n = ch.nodes[id];
+    if (!n) continue;
+    for (const k of n.ch || []) {
+      const c = ch.nodes[k]; if (!c || info[k]) continue;
+      const g = new Chess(info[id].fen); let m;
+      try { m = g.move(c.san); } catch { continue; }
+      info[k] = { fen: g.fen(), parent: id, mover: m.color, from: m.from, to: m.to, promo: m.promotion, san: m.san, ply: info[id].ply + 1, check: g.inCheck(), turn: g.turn() };
+      stack.push(k);
+    }
+  }
+  const kids = (id) => (ch.nodes[id]?.ch || []).filter((k) => info[k]);
+  const lines = [];
+  const walk = (id, path) => { const ks = kids(id); if (!ks.length) { if (path.length) lines.push(path); return; } for (const k of ks) walk(k, [...path, k]); };
+  walk('root', []);
+  const mine = Object.keys(info).filter((k) => k !== 'root' && info[k].mover === ch.color);
+  const t = { u: ch.updatedAt, ch, info, kids, lines, mine };
+  treeCache.set(ch.id, t);
+  return t;
+}
+function touch(ch) { ch.updatedAt = Date.now(); save(); }
+function newChapter(name, color, emoji, startFen = null) {
+  const id = uid(), now = Date.now();
+  return state.chapters[id] = { id, name, emoji, color, startFen, nodes: { root: { ch: [] } }, createdAt: now, updatedAt: now };
+}
+
+// notazione
+const FIG = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘' }, ITA = { K: 'R', Q: 'D', R: 'T', B: 'A', N: 'C' };
+function fmt(san) {
+  if (settings.notation === 'en') return san;
+  const map = settings.notation === 'it' ? ITA : FIG;
+  return san.replace(/[KQRBN]/g, (c) => map[c]);
+}
+function moveLabel(t, nid, forceNum) {
+  const i = t.info[nid], before = t.info.root.base + i.ply - 1, no = Math.floor(before / 2) + 1;
+  const num = i.mover === 'w' ? `${no}.` : forceNum ? `${no}…` : '';
+  return { num, san: fmt(i.san) };
+}
+function lineText(t, line) {
+  return line.map((nid, j) => { const l = moveLabel(t, nid, j === 0); return (l.num ? l.num + ' ' : '') + l.san; }).join(' ');
+}
+
+// =====================================================================
+//  Ripetizione dilazionata
+// =====================================================================
+const H = 3600000, D = 24 * H;
+const INTERVALS = [0, 4 * H, 1 * D, 3 * D, 7 * D, 14 * D, 30 * D, 60 * D, 120 * D, 240 * D];
+const MAXLV = INTERVALS.length - 1;
+const PLANT = (lv) => !lv ? '🌰' : lv <= 2 ? '🌱' : lv <= 4 ? '🌿' : lv <= 6 ? '🪴' : '🌳';
+const ckey = (cid, nid) => `${cid}|${nid}`;
+const card = (cid, nid) => state.srs[ckey(cid, nid)] || null;
+const isNew = (c) => !c || !c.lv;
+const isDue = (c, now = Date.now()) => !!c && c.lv > 0 && c.due <= now;
+function grade(cid, nid, ok, wasDue) {
+  const k = ckey(cid, nid), now = Date.now();
+  const c = { lv: 0, reps: 0, lapses: 0, ...(state.srs[k] || {}) };
+  if (ok) { if (!c.lv) c.lv = 1; else if (wasDue) c.lv = Math.min(MAXLV, c.lv + 1); }
+  else if (c.lv) { c.lv = Math.max(1, c.lv - 2); c.lapses++; }
+  if (c.lv) c.due = now + INTERVALS[c.lv];
+  c.reps++; c.ts = now;
+  state.srs[k] = c;
+}
+function chapterInfo(ch, now = Date.now()) {
+  const t = tree(ch);
+  let due = 0, fresh = 0, sum = 0, nextDue = Infinity;
+  const groups = [0, 0, 0, 0];
+  for (const nid of t.mine) {
+    const c = card(ch.id, nid);
+    if (isNew(c)) { fresh++; groups[0]++; continue; }
+    if (c.due <= now) due++; else nextDue = Math.min(nextDue, c.due);
+    sum += Math.min(c.lv, 7) / 7;
+    groups[c.lv <= 2 ? 1 : c.lv <= 5 ? 2 : 3]++;
+  }
+  return { t, lines: t.lines.length, cards: t.mine.length, due, fresh, nextDue, pct: t.mine.length ? Math.round(sum / t.mine.length * 100) : 0, groups };
+}
+
+// statistiche giornaliere (per dispositivo, poi sommate)
+function dayStats(day) {
+  const out = { moves: 0, ok: 0, xp: 0, lines: 0 };
+  for (const dev of Object.values(state.stats)) { const v = dev[day]; if (v) for (const k in out) out[k] += v[k] || 0; }
+  return out;
+}
+function addStat(field, n = 1) {
+  const day = todayStr(), dev = state.stats[DEVICE] = state.stats[DEVICE] || {};
+  const v = dev[day] = dev[day] || { moves: 0, ok: 0, xp: 0, lines: 0 };
+  v[field] = (v[field] || 0) + n; v.ts = Date.now();
+}
+function totalXp() { let x = 0; for (const dev of Object.values(state.stats)) for (const v of Object.values(dev)) x += v.xp || 0; return x; }
+function streak() {
+  let s = todayStr(), n = 0;
+  if (!dayStats(s).moves) s = addDays(s, -1);
+  while (dayStats(s).moves) { n++; s = addDays(s, -1); }
+  return n;
+}
+
+// =====================================================================
+//  PGN
+// =====================================================================
+const SAN_RE = /^([KQRBN][a-h]?[1-8]?x?[a-h][1-8]|[a-h](x[a-h])?[1-8](=?[QRBN])?|O-O(-O)?)[+#]?$/;
+function parsePgn(text) {
+  const games = []; let g = null, cur = null, prev = null, stack = [];
+  const newGame = () => { g = { headers: {}, root: { ch: [] }, moves: 0 }; cur = g.root; prev = null; stack = []; games.push(g); };
+  const s = text.replace(/\r/g, '');
+  let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (/\s/.test(c)) { i++; continue; }
+    if (c === '[') {
+      const j = s.indexOf(']', i), line = s.slice(i, j < 0 ? s.length : j + 1);
+      const m = line.match(/^\[(\w+)\s+"([\s\S]*)"\]$/);
+      if (!g || g.moves) newGame();
+      if (m) g.headers[m[1]] = m[2].replace(/\\"/g, '"');
+      i = j < 0 ? s.length : j + 1; continue;
+    }
+    if (!g) newGame();
+    if (c === '{' || c === ';') {
+      const j = c === '{' ? s.indexOf('}', i) : s.indexOf('\n', i);
+      const txt = s.slice(i + 1, j < 0 ? s.length : j).replace(/\[%[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
+      if (txt) cur.c = cur.c ? cur.c + ' ' + txt : txt;
+      i = j < 0 ? s.length : j + 1; continue;
+    }
+    if (c === '(') { stack.push([cur, prev]); if (prev) cur = prev; i++; continue; }
+    if (c === ')') { const p = stack.pop(); if (p) [cur, prev] = p; i++; continue; }
+    let j = i; while (j < s.length && !/[\s(){};[]/.test(s[j])) j++;
+    let tok = s.slice(i, j); i = j;
+    if (/^(1-0|0-1|1\/2-1\/2|\*)$/.test(tok)) { g = null; continue; }
+    tok = tok.replace(/^\d+\.+/, '').replace(/[!?]+$/, '').replace(/^0-0-0/, 'O-O-O').replace(/^0-0/, 'O-O');
+    if (!SAN_RE.test(tok)) continue;
+    const n = { san: tok, ch: [] }; cur.ch.push(n); prev = cur; cur = n; g.moves++;
+  }
+  return games.filter((x) => x.moves);
+}
+function graft(ch, pnode, nid, fen, rep) {
+  if (pnode.c && nid === 'root' && !ch.nodes.root.c) ch.nodes.root.c = pnode.c;
+  for (const c of pnode.ch) {
+    const g = new Chess(fen); let m;
+    try { m = g.move(c.san, { strict: false }); } catch { rep.bad++; continue; }
+    let kid = ch.nodes[nid].ch.find((k) => ch.nodes[k] && ch.nodes[k].san === m.san);
+    if (!kid) { kid = uid(); ch.nodes[kid] = { san: m.san, ch: [] }; ch.nodes[nid].ch.push(kid); rep.added++; }
+    if (c.c) { const n = ch.nodes[kid]; if (!n.c) n.c = c.c; else if (!n.c.includes(c.c)) n.c += ' ' + c.c; }
+    graft(ch, c, kid, g.fen(), rep);
+  }
+}
+function importGame(ch, game, rep) {
+  const fen = game.headers.FEN || null;
+  const rootFen = ch.startFen || DEFAULT_POSITION;
+  if (fen && fen.split(' ').slice(0, 4).join(' ') !== rootFen.split(' ').slice(0, 4).join(' ')) { rep.skipped++; return; }
+  graft(ch, game.root, 'root', rootFen, rep);
+}
+function exportPgn(ch) {
+  const t = tree(ch), out = [];
+  const head = [`[Event "${ch.name.replace(/"/g, "'")}"]`, `[Site "Repertorio"]`, `[Result "*"]`];
+  if (ch.startFen) head.push(`[SetUp "1"]`, `[FEN "${ch.startFen}"]`);
+  const lbl = (nid, force) => { const i = t.info[nid], before = t.info.root.base + i.ply - 1, no = Math.floor(before / 2) + 1; return (i.mover === 'w' ? `${no}. ` : force ? `${no}... ` : '') + i.san; };
+  const cm = (nid) => ch.nodes[nid].c ? ` {${ch.nodes[nid].c.replace(/[{}]/g, '')}}` : '';
+  const walk = (pid, force) => {
+    const parts = []; let id = pid;
+    for (;;) {
+      const ks = t.kids(id); if (!ks.length) break;
+      const [main, ...alts] = ks;
+      parts.push(lbl(main, force) + cm(main));
+      force = false;
+      for (const a of alts) parts.push(`(${[lbl(a, true) + cm(a), walk(a, false)].filter(Boolean).join(' ')})`);
+      if (alts.length || ch.nodes[main].c) force = true;
+      id = main;
+    }
+    return parts.join(' ');
+  };
+  const body = (ch.nodes.root.c ? `{${ch.nodes.root.c}} ` : '') + walk('root', true);
+  return head.join('\n') + '\n\n' + body + ' *\n';
+}
+
+const SAMPLE = [
+  { name: 'Partita Italiana', emoji: '🍕', color: 'w', pgn: `{Il repertorio di esempio: modificalo o cancellalo quando vuoi!} 1. e4 e5 2. Nf3 Nc6 3. Bc4 {L'alfiere punta subito al punto debole f7.} 3... Bc5 (3... Nf6 4. d3 {Giuoco Pianissimo: niente fretta, solido.} 4... Be7 5. O-O O-O 6. Re1 d6 7. c3) 4. c3 {Prepara d4 al momento giusto.} 4... Nf6 5. d3 d6 6. O-O O-O 7. Re1 a6 8. a4 {Evita ...b5 che caccerebbe l'alfiere.}` },
+  { name: 'Contro la Siciliana', emoji: '🌋', color: 'w', pgn: `1. e4 c5 2. Nf3 d6 (2... Nc6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3) 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 {La Najdorf!} 6. Be3 {Attacco inglese: Bxe3, f3, Qd2 e arrocco lungo.}` },
+  { name: 'Caro-Kann', emoji: '🛡️', color: 'b', pgn: `1. e4 c6 2. d4 d5 3. e5 (3. Nc3 dxe4 4. Nxe4 Bf5 {Lo sviluppo classico dell'alfiere prima di e6.} 5. Ng3 Bg6 6. h4 h6) (3. exd5 cxd5 4. Bd3 Nc6 5. c3 Nf6) 3... Bf5 {L'alfiere esce prima di chiuderlo con e6.} 4. Nf3 e6 5. Be2 c5 {Colpo alla catena di pedoni!}` },
+  { name: 'Nimzo-Indiana', emoji: '🧙', color: 'b', pgn: `1. d4 Nf6 2. c4 e6 3. Nc3 (3. Nf3 d5 4. Nc3 Be7) 3... Bb4 {Inchioda il cavallo e lotta per e4.} 4. e3 (4. Qc2 O-O 5. a3 Bxc3+ 6. Qxc3 d5) 4... O-O 5. Bd3 d5` },
+];
+function loadSample() {
+  const rep = { added: 0, bad: 0, skipped: 0 };
+  for (const s of SAMPLE) { const ch = newChapter(s.name, s.color, s.emoji); for (const g of parsePgn(s.pgn)) importGame(ch, g, rep); ch.updatedAt = Date.now(); }
+  save(); render(); toast(`Esempio caricato: 4 capitoli 🎉`);
+}
+
+// =====================================================================
+//  Navigazione & viste a schede
+// =====================================================================
+let view = rd(VIEW_KEY) || 'rep';
+if (!['rep', 'train', 'stats'].includes(view)) view = 'rep';
+let screen = 'tabs'; // 'tabs' | 'editor' | 'trainer' | 'summary'
+let cg = null;
+const freeSel = new Set();
+let freeOrder = 'seq', freeSrs = true;
+const main = $('#main');
+
+function destroyBoard() { if (cg) { try { cg.destroy(); } catch {} cg = null; } }
+function setFull(on) { document.body.classList.toggle('full', on); }
+function mood() {
+  const now = Date.now(); let due = 0, cards = 0;
+  for (const ch of chapters()) { const i = chapterInfo(ch, now); due += i.due; cards += i.cards; }
+  const today = dayStats(todayStr());
+  let face = '🦄', text = 'Pronto a studiare le aperture?';
+  if (!chapters().length) text = 'Crea il primo capitolo del tuo repertorio!';
+  else if (due >= 20) { face = '😵‍💫'; text = `${due} mosse aspettano il ripasso!`; }
+  else if (due) { face = '🦄'; text = `Hai ${due} ${due === 1 ? 'mossa' : 'mosse'} da ripassare oggi.`; }
+  else if (today.moves >= settings.goal) { face = '🤩'; text = 'Obiettivo di oggi raggiunto! Campione!'; }
+  else if (cards) { face = '😎'; text = 'Tutto ripassato. Impara qualche linea nuova?'; }
+  const m = $('#mascot'); if (m.textContent !== face) m.textContent = face;
+  $('#bubble').textContent = text;
+  return { due };
+}
+
+function render() {
+  if (screen !== 'tabs') return;
+  destroyBoard(); setFull(false);
+  mood();
+  main.innerHTML = `<div class="narrow">${view === 'rep' ? viewRep() : view === 'train' ? viewTrain() : viewStats()}</div>`;
+  document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
+}
+function setView(v) { if (sess) { sess.alive = false; if (sess.pending) { const p = sess.pending; sess.pending = null; p.resolve({ skipped: true }); } sess = null; } view = v; wr(VIEW_KEY, v); screen = 'tabs'; render(); scrollTo({ top: 0 }); }
+
+function chapCard(ch, now) {
+  const i = chapterInfo(ch, now), g = i.groups, tot = Math.max(1, i.cards);
+  return `<button class="chap-card" data-open="${esc(ch.id)}">
+    <span class="cc-emoji ${ch.color}">${esc(ch.emoji)}</span>
+    <div class="cc-body"><b>${esc(ch.name)}</b><small>${i.lines} ${i.lines === 1 ? 'linea' : 'linee'} · ${i.cards} mosse tue · ${i.pct}% padronanza</small>
+      <div class="mbar"><i style="width:${g[3] / tot * 100}%;background:var(--ok)"></i><i style="width:${g[2] / tot * 100}%;background:#86efac"></i><i style="width:${g[1] / tot * 100}%;background:#fcd34d"></i></div></div>
+    ${i.due ? `<span class="due-badge">🔔 ${i.due}</span>` : ''}
+  </button>`;
+}
+function viewRep() {
+  const now = Date.now(), all = chapters();
+  let h = `<div class="toolbar"><button class="btn" data-do="newch">＋ Nuovo capitolo</button><button class="chip" data-do="import">📥 Importa PGN</button></div>`;
+  if (!all.length) {
+    return h + `<div class="card empty" style="margin-top:20px"><span class="big">🦄</span>
+      <p>Il tuo repertorio è vuoto.<br>Crea un capitolo e inserisci le mosse sulla scacchiera, importa un PGN, oppure parti da un esempio.</p>
+      <button class="chip" data-do="sample">✨ Carica un repertorio di esempio</button></div>`;
+  }
+  for (const [c, title] of [['w', '♔ Con il Bianco'], ['b', '♚ Con il Nero']]) {
+    const list = all.filter((x) => x.color === c);
+    h += `<h2 class="section-title">${title} <small>${list.length} ${list.length === 1 ? 'capitolo' : 'capitoli'}</small></h2>`;
+    h += list.length ? `<div class="chap-grid">${list.map((x) => chapCard(x, now)).join('')}</div>` : `<div class="muted" style="padding:6px 4px">Nessun capitolo ancora.</div>`;
+  }
+  return h;
+}
+
+function reviewPool(now = Date.now()) {
+  let due = 0, fresh = 0, freshLines = 0, next = Infinity;
+  for (const ch of chapters()) {
+    const i = chapterInfo(ch, now); due += i.due; fresh += i.fresh; next = Math.min(next, i.nextDue);
+    for (const l of i.t.lines) if (l.some((n) => i.t.info[n].mover === ch.color && isNew(card(ch.id, n)))) freshLines++;
+  }
+  return { due, fresh, freshLines, next };
+}
+function viewTrain() {
+  const all = chapters();
+  if (!all.length) return `<div class="card empty" style="margin-top:20px"><span class="big">🧠</span><p>Prima crea qualche capitolo nel tuo repertorio!</p><button class="chip" data-view="rep">📚 Vai al repertorio</button></div>`;
+  const p = reviewPool(), today = dayStats(todayStr()), pct = Math.min(100, Math.round(today.moves / settings.goal * 100));
+  if (!freeSel.size) all.forEach((c) => freeSel.add(c.id));
+  return `<div class="hub">
+    <div class="card goal"><div class="ring" style="--p:${pct}"><em>${pct}%</em></div>
+      <div><h3 style="margin:0">🎯 Obiettivo di oggi</h3><p class="muted" style="margin:2px 0">${today.moves} / ${settings.goal} mosse · ⭐ ${today.xp} XP oggi · 🔥 ${streak()} giorni di fila</p></div></div>
+    <div class="card hub-card"><span class="hc-emoji">🔔</span><div class="hc-body"><h3>Ripasso dilazionato</h3>
+      <p>${p.due ? `${p.due} ${p.due === 1 ? 'mossa' : 'mosse'} da ripassare adesso` : p.next < Infinity ? `Tutto ripassato! Prossimo ripasso tra ${fmtIn(p.next - Date.now())}` : 'Ancora niente da ripassare: prima impara qualche linea 🌱'}</p></div>
+      <button class="btn" data-do="review" ${p.due ? '' : 'disabled'}>Inizia</button></div>
+    <div class="card hub-card"><span class="hc-emoji">🌱</span><div class="hc-body"><h3>Impara linee nuove</h3>
+      <p>${p.freshLines ? `${p.freshLines} ${p.freshLines === 1 ? 'linea nuova' : 'linee nuove'} (${p.fresh} mosse) · ne studi ${Math.min(settings.newLines, p.freshLines)} per volta` : 'Hai già imparato tutte le linee! 🏆'}</p></div>
+      <button class="btn green" data-do="learn" ${p.freshLines ? '' : 'disabled'}>Impara</button></div>
+    <div class="card"><div class="hub-card"><span class="hc-emoji">🎯</span><div class="hc-body"><h3>Allenamento libero</h3><p>Ripassa quando vuoi i capitoli che scegli, tutte le mosse.</p></div></div>
+      <div class="fsel">${all.map((c) => `<button class="chip sm${freeSel.has(c.id) ? ' on' : ''}" data-fsel="${esc(c.id)}">${c.color === 'w' ? '♔' : '♚'} ${esc(c.emoji)} ${esc(c.name)}</button>`).join('')}</div>
+      <div class="chips" style="margin-bottom:12px">
+        <button class="chip sm${freeOrder === 'seq' ? ' on' : ''}" data-ford="seq">📜 In ordine</button>
+        <button class="chip sm${freeOrder === 'rand' ? ' on' : ''}" data-ford="rand">🎲 Casuale</button>
+        <button class="chip sm${freeSrs ? ' on' : ''}" data-fsrs="1">${freeSrs ? '✅' : '⬜'} Aggiorna ripetizione dilazionata</button>
+      </div>
+      <button class="btn" data-do="free" ${freeSel.size ? '' : 'disabled'}>Allenati 🚀</button></div>
+  </div>`;
+}
+
+function viewStats() {
+  const now = Date.now(), all = chapters(), today = todayStr();
+  let cards = 0, learned = 0;
+  for (const ch of all) { const i = chapterInfo(ch, now); cards += i.cards; learned += i.cards - i.fresh; }
+  const days = [...Array(7)].map((_, i) => addDays(today, i - 6)), ds = days.map(dayStats);
+  const moves7 = ds.reduce((n, x) => n + x.moves, 0), ok7 = ds.reduce((n, x) => n + x.ok, 0);
+  let h = `<section class="stats4">
+    <div class="stat"><b style="color:var(--brand)">${totalXp()}</b><small>⭐ XP totali</small></div>
+    <div class="stat"><b style="color:var(--warn)">${streak()}</b><small>🔥 giorni di fila</small></div>
+    <div class="stat"><b style="color:var(--ok)">${moves7 ? Math.round(ok7 / moves7 * 100) + '%' : '–'}</b><small>🎯 precisione 7gg</small></div>
+    <div class="stat"><b>${learned}/${cards}</b><small>🌳 mosse imparate</small></div></section>`;
+  const max = Math.max(1, ...ds.map((x) => x.moves));
+  h += `<h2 class="section-title">📊 Attività <small>mosse allenate</small></h2><div class="bars7">${days.map((d, i) =>
+    `<div class="bar7"><em>${ds[i].moves || ''}</em><i style="height:${ds[i].moves / max * 100}%"></i><small>${DOW[new Date(d + 'T12:00').getDay()]}</small></div>`).join('')}</div>`;
+  // previsione ripassi
+  const fc = [...Array(7)].map(() => 0);
+  const start = new Date(); start.setHours(0, 0, 0, 0);
+  for (const [k, c] of Object.entries(state.srs)) {
+    if (!c.lv || !state.chapters[k.split('|')[0]]) continue;
+    const d = Math.max(0, Math.floor((c.due - start.getTime()) / D));
+    if (d < 7) fc[d]++;
+  }
+  const fmax = Math.max(1, ...fc);
+  h += `<h2 class="section-title">🔮 Prossimi ripassi</h2><div class="bars7">${fc.map((n, i) => {
+    const d = addDays(today, i);
+    return `<div class="bar7 warn"><em>${n || ''}</em><i style="height:${n / fmax * 100}%"></i><small>${i === 0 ? 'Oggi' : DOW[new Date(d + 'T12:00').getDay()]}</small></div>`;
+  }).join('')}</div>`;
+  if (all.length) {
+    h += `<h2 class="section-title">🌳 Padronanza per capitolo</h2>
+      <div class="legend"><span style="--c:var(--line)">🌰 nuove</span><span style="--c:#fcd34d">🌱 in crescita</span><span style="--c:#86efac">🌿 buone</span><span style="--c:var(--ok)">🌳 solide</span></div>`;
+    for (const ch of all) {
+      const i = chapterInfo(ch, now), g = i.groups, tot = Math.max(1, i.cards);
+      h += `<div class="mrow"><div class="mrow-top"><span>${esc(ch.emoji)} ${esc(ch.name)}</span><span>${i.pct}%</span></div>
+        <div class="mbar" style="height:14px"><i style="width:${g[3] / tot * 100}%;background:var(--ok)"></i><i style="width:${g[2] / tot * 100}%;background:#86efac"></i><i style="width:${g[1] / tot * 100}%;background:#fcd34d"></i></div></div>`;
+    }
+  }
+  return h;
+}
+
+// click globali
+document.addEventListener('click', (e) => {
+  const v = e.target.closest('[data-view]'); if (v) return setView(v.dataset.view);
+  const op = e.target.closest('[data-open]'); if (op) return openEditor(op.dataset.open);
+  const fs = e.target.closest('[data-fsel]');
+  if (fs) { const id = fs.dataset.fsel; freeSel.has(id) ? freeSel.delete(id) : freeSel.add(id); if (!freeSel.size) { render(); return; } return render(); }
+  const fo = e.target.closest('[data-ford]'); if (fo) { freeOrder = fo.dataset.ford; return render(); }
+  if (e.target.closest('[data-fsrs]')) { freeSrs = !freeSrs; return render(); }
+  const d = e.target.closest('[data-do]'); if (!d) return;
+  switch (d.dataset.do) {
+    case 'newch': return openChapterDlg(null);
+    case 'import': return openImport(null);
+    case 'sample': return loadSample();
+    case 'review': return startSession('review');
+    case 'learn': return startSession('learn');
+    case 'free': return startSession('free', { cids: [...freeSel].filter((id) => state.chapters[id]) });
+  }
+});
+
+// =====================================================================
+//  Dialog capitolo
+// =====================================================================
+const CH_EMOJIS = ['♟️', '🍕', '🌋', '🛡️', '🧙', '🐉', '⚔️', '🏰', '🔥', '❄️', '🦁', '🐍', '🚀', '💎', '🎯', '🌪️', '🧱', '🦊', '🐙', '👑'];
+const chapForm = { id: null, color: 'w', emoji: '♟️' };
+function openChapterDlg(ch) {
+  chapForm.id = ch ? ch.id : null; chapForm.color = ch ? ch.color : 'w'; chapForm.emoji = ch ? ch.emoji : pick(CH_EMOJIS);
+  $('#chapHead').textContent = ch ? '✏️ Modifica capitolo' : '📖 Nuovo capitolo';
+  $('#cName').value = ch ? ch.name : '';
+  renderChapForm(); $('#chapDlg').showModal(); if (!ch) setTimeout(() => $('#cName').focus(), 60);
+}
+function renderChapForm() {
+  document.querySelectorAll('#cColor .chip').forEach((b) => b.classList.toggle('on', b.dataset.c === chapForm.color));
+  $('#cEmoji').innerHTML = CH_EMOJIS.map((x) => `<button type="button" class="${x === chapForm.emoji ? 'on' : ''}">${x}</button>`).join('');
+}
+$('#cColor').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b) { chapForm.color = b.dataset.c; renderChapForm(); } });
+$('#cEmoji').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { chapForm.emoji = b.textContent; renderChapForm(); } });
+$('#chapForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = $('#cName').value.trim();
+  if (!name) { $('#cName').focus(); return; }
+  if (chapForm.id && state.chapters[chapForm.id]) {
+    const ch = state.chapters[chapForm.id];
+    Object.assign(ch, { name, color: chapForm.color, emoji: chapForm.emoji }); touch(ch);
+    $('#chapDlg').close();
+    if (screen === 'editor') mountEditor(); else render();
+    toast('Capitolo aggiornato ✏️');
+  } else {
+    const ch = newChapter(name, chapForm.color, chapForm.emoji); save();
+    $('#chapDlg').close(); openEditor(ch.id);
+    toast('Capitolo creato! Ora muovi i pezzi per inserire le mosse ♟️');
+  }
+});
+document.querySelectorAll('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+
+// =====================================================================
+//  Import / export
+// =====================================================================
+let impColor = 'w';
+function openImport(targetId) {
+  $('#impText').value = ''; $('#impFileName').textContent = ''; $('#impName').value = ''; $('#impSplit').checked = false;
+  $('#impTarget').innerHTML = `<option value="">✨ Nuovo capitolo</option>` + chapters().map((c) => `<option value="${esc(c.id)}">${c.color === 'w' ? '♔' : '♚'} ${esc(c.name)}</option>`).join('');
+  $('#impTarget').value = targetId || '';
+  impColor = 'w'; renderImp(); $('#impDlg').showModal();
+}
+function renderImp() {
+  $('#impNewOpts').hidden = !!$('#impTarget').value;
+  document.querySelectorAll('#impColor .chip').forEach((b) => b.classList.toggle('on', b.dataset.c === impColor));
+}
+$('#impTarget').addEventListener('change', renderImp);
+$('#impColor').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b) { impColor = b.dataset.c; renderImp(); } });
+$('#impFileBtn').addEventListener('click', () => $('#impFile').click());
+$('#impFile').addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; $('#impText').value = await f.text(); $('#impFileName').textContent = f.name; e.target.value = ''; });
+$('#impGo').addEventListener('click', () => {
+  const games = parsePgn($('#impText').value);
+  if (!games.length) { toast('Non trovo mosse valide in questo PGN 😕'); return; }
+  const rep = { added: 0, bad: 0, skipped: 0 }, target = $('#impTarget').value;
+  let opened = null;
+  if (target && state.chapters[target]) {
+    const ch = state.chapters[target]; for (const g of games) importGame(ch, g, rep); touch(ch); opened = ch.id;
+  } else if ($('#impSplit').checked && games.length > 1) {
+    games.forEach((g, i) => {
+      const nm = (g.headers.ChapterName || g.headers.Event || `Partita ${i + 1}`).replace(/^.*?:\s*/, '') || `Partita ${i + 1}`;
+      const ch = newChapter(nm.slice(0, 60), impColor, pick(CH_EMOJIS), g.headers.FEN || null);
+      importGame(ch, g, rep); ch.updatedAt = Date.now();
+    });
+    save();
+  } else {
+    const g0 = games[0];
+    const nm = $('#impName').value.trim() || g0.headers.ChapterName || (g0.headers.Event && g0.headers.Event !== '?' ? g0.headers.Event : '') || 'Capitolo importato';
+    const ch = newChapter(nm.slice(0, 60), impColor, pick(CH_EMOJIS), g0.headers.FEN || null);
+    for (const g of games) importGame(ch, g, rep); ch.updatedAt = Date.now(); save(); opened = ch.id;
+  }
+  $('#impDlg').close();
+  toast(`Importate ${rep.added} mosse${rep.bad ? ` · ${rep.bad} non valide saltate` : ''}${rep.skipped ? ` · ${rep.skipped} partite con posizione diversa saltate` : ''} 📥`);
+  confetti(innerWidth / 2, innerHeight / 3, 30);
+  if (opened) openEditor(opened); else { screen = 'tabs'; render(); }
+});
+function openExport(ch) {
+  $('#expText').value = exportPgn(ch); $('#expDlg').dataset.name = ch.name; $('#expDlg').showModal();
+}
+$('#expCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#expText').value); toast('PGN copiato 📋'); } catch { $('#expText').select(); toast('Seleziona e copia il testo'); } });
+$('#expDown').addEventListener('click', () => download(`${($('#expDlg').dataset.name || 'repertorio').replace(/[^\w\- ]+/g, '')}.pgn`, $('#expText').value, 'application/x-chess-pgn'));
+function download(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// =====================================================================
+//  Dialog generici
+// =====================================================================
+function ask(title, text, opts) {
+  return new Promise((res) => {
+    const d = $('#askDlg'); $('#askTitle').textContent = title; $('#askText').textContent = text;
+    const box = $('#askBtns'); box.innerHTML = '';
+    for (const o of opts) { const b = document.createElement('button'); b.type = 'button'; b.className = o.cls || 'chip'; b.textContent = o.label; b.onclick = () => { res(o.value); d.close(); }; box.append(b); }
+    d.onclose = null; d.oncancel = () => res(null); d.showModal();
+  });
+}
+function askPromotion(color) {
+  return new Promise((res) => {
+    const d = $('#promoDlg'), box = $('#promoBtns');
+    const pcs = color === 'w' ? [['q', '♕'], ['r', '♖'], ['b', '♗'], ['n', '♘']] : [['q', '♛'], ['r', '♜'], ['b', '♝'], ['n', '♞']];
+    box.innerHTML = '';
+    for (const [p, g] of pcs) { const b = document.createElement('button'); b.textContent = g; b.onclick = () => { res(p); d.close(); }; box.append(b); }
+    d.oncancel = () => res('q'); d.showModal();
+  });
+}
+
+// =====================================================================
+//  Scacchiera
+// =====================================================================
+const colorName = (c) => (c === 'w' ? 'white' : 'black');
+function dests(fen) {
+  const g = new Chess(fen), d = new Map();
+  for (const m of g.moves({ verbose: true })) { if (!d.has(m.from)) d.set(m.from, []); d.get(m.from).push(m.to); }
+  return d;
+}
+function makeBoard(el, orientation, onMove) {
+  destroyBoard();
+  cg = Chessground(el, {
+    orientation, coordinates: true, animation: { enabled: true, duration: 220 },
+    highlight: { lastMove: true, check: true }, premovable: { enabled: false }, draggable: { showGhost: true },
+    movable: { free: false, showDests: true, events: { after: onMove } },
+    drawable: { enabled: true, visible: true },
+  });
+  return cg;
+}
+function isPromotion(fen, orig, dest) {
+  const p = new Chess(fen).get(orig);
+  return p && p.type === 'p' && (dest[1] === '8' || dest[1] === '1');
+}
+
+// =====================================================================
+//  Editor capitolo
+// =====================================================================
+let ed = null; // { cid, cur, tab, sel:Set }
+function openEditor(cid, nid = 'root') {
+  if (!state.chapters[cid]) return;
+  screen = 'editor'; ed = { cid, cur: nid, tab: 'tree', sel: new Set() };
+  mountEditor(); scrollTo({ top: 0 });
+}
+function edCh() { return state.chapters[ed.cid]; }
+function mountEditor() {
+  const ch = edCh(); if (!ch) { screen = 'tabs'; return render(); }
+  setFull(true);
+  main.innerHTML = `
+    <div class="ed-top">
+      <button class="nav-btn" data-ed="back" aria-label="Indietro">←</button>
+      <div class="ed-title"><span class="cc-emoji ${ch.color}">${esc(ch.emoji)}</span><div style="min-width:0"><b>${esc(ch.name)}</b><small>${ch.color === 'w' ? '♔ Con il Bianco' : '♚ Con il Nero'}</small></div></div>
+      <button class="round-btn" data-ed="menu" aria-label="Opzioni capitolo">⋯</button>
+    </div>
+    <div class="ed-grid">
+      <div>
+        <div class="board-wrap"><div id="edBoard" class="board"></div></div>
+        <div class="ctrl">
+          <button class="nav-btn" data-ed="first" aria-label="Inizio">⏮</button>
+          <button class="nav-btn" data-ed="prev" aria-label="Indietro">◀</button>
+          <button class="nav-btn" data-ed="next" aria-label="Avanti">▶</button>
+          <button class="nav-btn" data-ed="last" aria-label="Fine">⏭</button>
+          <button class="nav-btn" data-ed="flip" aria-label="Gira scacchiera">🔄</button>
+          <button class="btn" data-ed="trainHere" style="padding:8px 16px">🧠 Allena da qui</button>
+        </div>
+      </div>
+      <div class="ed-right">
+        <div class="ed-info" id="edInfo"></div>
+        <textarea id="edCmt" placeholder="📝 Nota su questa posizione: piani, trappole, idee…" maxlength="1000"></textarea>
+        <div class="chips" id="edActs"></div>
+        <div class="seg"><button data-edtab="tree">🌳 Albero</button><button data-edtab="lines">📜 Linee</button></div>
+        <div class="panel" id="edPanel"></div>
+      </div>
+    </div>`;
+  makeBoard($('#edBoard'), colorName(ch.color), onEditorMove);
+  $('#edCmt').addEventListener('input', onCommentInput);
+  $('#edCmt').addEventListener('blur', () => updateEditor());
+  updateEditor();
+}
+function updateEditor() {
+  const ch = edCh(); if (!ch || !cg) return;
+  const t = tree(ch);
+  if (!t.info[ed.cur]) ed.cur = 'root';
+  const i = t.info[ed.cur], turn = i.turn || 'w';
+  cg.set({
+    fen: i.fen, turnColor: colorName(turn), lastMove: i.from ? [i.from, i.to] : undefined, check: !!i.check,
+    movable: { color: colorName(turn), dests: dests(i.fen) },
+  });
+  cg.setAutoShapes(t.kids(ed.cur).map((k, j) => ({ orig: t.info[k].from, dest: t.info[k].to, brush: j === 0 ? 'paleGreen' : 'paleBlue' })));
+  const lab = ed.cur === 'root' ? 'Posizione iniziale' : (() => { const l = moveLabel(t, ed.cur, true); return `Dopo ${l.num} ${l.san}`; })();
+  const myTurn = turn === ch.color;
+  const kids = t.kids(ed.cur);
+  $('#edInfo').innerHTML = `<span>${esc(lab)}</span><span class="turn-pill ${turn}">tocca al ${turn === 'w' ? 'Bianco' : 'Nero'}</span>
+    <span class="muted" style="font-size:13px">${kids.length ? (myTurn ? `✅ la tua mossa: ${kids.map((k) => fmt(t.info[k].san)).join(', ')}` : `${kids.length} ${kids.length === 1 ? 'risposta' : 'risposte'} preparate`) : (myTurn ? '👉 gioca la tua mossa sulla scacchiera' : '👉 aggiungi una mossa dell\'avversario')}</span>`;
+  const cm = $('#edCmt'); if (document.activeElement !== cm) cm.value = ch.nodes[ed.cur]?.c || '';
+  const parent = i.parent, sibs = parent ? t.kids(parent) : [];
+  $('#edActs').innerHTML = ed.cur === 'root' ? '' : `
+    ${sibs.length > 1 && sibs[0] !== ed.cur ? '<button class="chip sm" data-ed="promote">⬆️ Rendi principale</button>' : ''}
+    <button class="chip sm danger" data-ed="delete">🗑️ Elimina mossa e seguito</button>`;
+  document.querySelectorAll('[data-edtab]').forEach((b) => b.classList.toggle('on', b.dataset.edtab === ed.tab));
+  $('#edPanel').innerHTML = ed.tab === 'tree' ? renderTreeHtml(ch, t) : renderLinesHtml(ch, t);
+  const curEl = $('#edPanel .mv.cur'); if (curEl) curEl.scrollIntoView({ block: 'nearest' });
+}
+function renderTreeHtml(ch, t) {
+  if (!t.kids('root').length) return `<div class="empty"><span class="big" style="font-size:44px">♟️</span>Muovi i pezzi sulla scacchiera per inserire la prima mossa.<br><br><button class="chip sm" data-ed="import">📥 Oppure importa un PGN</button></div>`;
+  const span = (nid, force) => {
+    const l = moveLabel(t, nid, force), me = t.info[nid].mover === ch.color;
+    return `<span class="mv${me ? ' me' : ''}${nid === ed.cur ? ' cur' : ''}" data-nid="${nid}">${l.num ? `<span class="num">${l.num}</span>` : ''}${esc(l.san)}${me ? `<i>${PLANT(card(ch.id, nid)?.lv)}</i>` : ''}</span>`;
+  };
+  const walk = (pid, force) => {
+    let h = '', id = pid;
+    for (;;) {
+      const ks = t.kids(id); if (!ks.length) break;
+      const [m, ...alts] = ks;
+      h += span(m, force) + ' '; force = false;
+      if (ch.nodes[m].c) { h += `<span class="cmt">${esc(ch.nodes[m].c)}</span>`; force = true; }
+      if (alts.length) { h += `<div class="vars">${alts.map((a) => `<div class="var">${span(a, true)} ${ch.nodes[a].c ? `<span class="cmt">${esc(ch.nodes[a].c)}</span>` : ''}${walk(a, !!ch.nodes[a].c)}</div>`).join('')}</div>`; force = true; }
+      id = m;
+    }
+    return h;
+  };
+  return `<div class="tree">${ch.nodes.root.c ? `<span class="cmt">${esc(ch.nodes.root.c)}</span><br>` : ''}${walk('root', true)}</div>`;
+}
+function renderLinesHtml(ch, t) {
+  if (!t.lines.length) return `<div class="empty">Nessuna linea ancora.</div>`;
+  const now = Date.now();
+  return `<div class="chips" style="margin-bottom:8px">
+      <button class="chip sm" data-ed="selAll">☑️ Tutte</button><button class="chip sm muted" data-ed="selNone">Nessuna</button>
+      <span class="spacer" style="flex:1"></span>
+      <button class="btn" data-ed="trainSel" style="padding:6px 14px;font-size:15px" ${ed.sel.size ? '' : 'disabled'}>🧠 Allena ${ed.sel.size || ''}</button></div>
+    ${t.lines.map((l, idx) => {
+      const mine = l.filter((n) => t.info[n].mover === ch.color).map((n) => card(ch.id, n));
+      const minLv = mine.length ? Math.min(...mine.map((c) => (c && c.lv) || 0)) : 0;
+      const due = mine.some((c) => isDue(c, now));
+      return `<label class="line-row"><input type="checkbox" data-line="${idx}" ${ed.sel.has(idx) ? 'checked' : ''}><span class="lv">${PLANT(minLv)}</span><span class="lt" title="${esc(lineText(t, l))}">${esc(lineText(t, l))}</span>${due ? '<span class="due-badge" style="animation:none">🔔</span>' : ''}<button class="chip sm muted" data-goto="${l[l.length - 1]}" type="button">👁️</button></label>`;
+    }).join('')}`;
+}
+let cmtTimer = null;
+function onCommentInput(e) {
+  const ch = edCh(); if (!ch) return;
+  const v = e.target.value.trim();
+  if (v) ch.nodes[ed.cur].c = v; else delete ch.nodes[ed.cur].c;
+  clearTimeout(cmtTimer); cmtTimer = setTimeout(() => touch(ch), 500);
+}
+async function onEditorMove(orig, dest) {
+  const ch = edCh(); const t = tree(ch); const i = t.info[ed.cur];
+  let promotion;
+  if (isPromotion(i.fen, orig, dest)) promotion = await askPromotion(i.turn);
+  const g = new Chess(i.fen); let m;
+  try { m = g.move({ from: orig, to: dest, promotion }); } catch { return updateEditor(); }
+  sfx('move');
+  let kid = t.kids(ed.cur).find((k) => t.info[k].san === m.san);
+  if (!kid) {
+    kid = uid(); ch.nodes[kid] = { san: m.san, ch: [] }; ch.nodes[ed.cur].ch.push(kid); touch(ch);
+    const fx = $('#edBoard').getBoundingClientRect(); popXp(fx.right - 40, fx.top + 20, '+1 ♟️');
+  }
+  ed.cur = kid; updateEditor();
+}
+async function edAction(a, el) {
+  const ch = edCh(); if (!ch) return;
+  const t = tree(ch);
+  switch (a) {
+    case 'back': screen = 'tabs'; ed = null; return render();
+    case 'first': ed.cur = 'root'; break;
+    case 'prev': if (t.info[ed.cur].parent) ed.cur = t.info[ed.cur].parent; break;
+    case 'next': { const k = t.kids(ed.cur)[0]; if (k) ed.cur = k; break; }
+    case 'last': { let k; while ((k = t.kids(ed.cur)[0])) ed.cur = k; break; }
+    case 'flip': cg.toggleOrientation(); return;
+    case 'import': return openImport(ch.id);
+    case 'promote': { const p = t.info[ed.cur].parent, arr = ch.nodes[p].ch; arr.splice(arr.indexOf(ed.cur), 1); arr.unshift(ed.cur); touch(ch); toast('Ora è la linea principale ⬆️'); break; }
+    case 'delete': {
+      let n = 0; const count = (id) => { n++; (ch.nodes[id]?.ch || []).forEach(count); }; count(ed.cur);
+      if (n > 1) { const v = await ask('Eliminare questa mossa?', `Verranno eliminate anche le ${n - 1} mosse che seguono.`, [{ label: 'Annulla', value: null, cls: 'chip muted' }, { label: 'Elimina', value: 1, cls: 'chip danger' }]); if (!v) return; }
+      const p = t.info[ed.cur].parent, rm = (id) => { (ch.nodes[id]?.ch || []).forEach(rm); delete ch.nodes[id]; };
+      ch.nodes[p].ch = ch.nodes[p].ch.filter((k) => k !== ed.cur); rm(ed.cur); ed.cur = p; touch(ch); toast('Mossa eliminata 🗑️'); break;
+    }
+    case 'menu': {
+      const v = await ask(`${ch.emoji} ${ch.name}`, `${t.lines.length} linee · ${t.mine.length} mosse tue`, [
+        { label: '✏️ Rinomina / colore', value: 'edit' }, { label: '📥 Importa PGN qui', value: 'imp' }, { label: '📤 Esporta PGN', value: 'exp' }, { label: '🗑️ Elimina capitolo', value: 'del', cls: 'chip danger' },
+      ]);
+      if (v === 'edit') openChapterDlg(ch);
+      if (v === 'imp') openImport(ch.id);
+      if (v === 'exp') openExport(ch);
+      if (v === 'del') {
+        const ok = await ask('Eliminare il capitolo?', `"${ch.name}" e tutte le sue linee verranno eliminati.`, [{ label: 'Annulla', value: null, cls: 'chip muted' }, { label: 'Elimina', value: 1, cls: 'chip danger' }]);
+        if (!ok) return;
+        delete state.chapters[ch.id]; state.deleted[ch.id] = Date.now(); save(); screen = 'tabs'; ed = null; render();
+        toast('Capitolo eliminato', 'Annulla ↩', () => { delete state.deleted[ch.id]; ch.updatedAt = Date.now(); state.chapters[ch.id] = ch; save(); render(); });
+      }
+      return;
+    }
+    case 'trainHere': {
+      const lines = t.lines.filter((l) => ed.cur === 'root' || l.includes(ed.cur));
+      if (!lines.length) return toast('Aggiungi prima qualche mossa ♟️');
+      return startSession('free', { lines: lines.map((l) => ({ cid: ch.id, line: l })), title: 'Allenamento da questa posizione' });
+    }
+    case 'selAll': t.lines.forEach((_, i) => ed.sel.add(i)); break;
+    case 'selNone': ed.sel.clear(); break;
+    case 'trainSel': return startSession('free', { lines: [...ed.sel].sort((a, b) => a - b).map((i) => ({ cid: ch.id, line: t.lines[i] })).filter((x) => x.line), title: 'Linee selezionate' });
+  }
+  updateEditor();
+}
+main.addEventListener('click', (e) => {
+  if (screen !== 'editor') return;
+  const a = e.target.closest('[data-ed]'); if (a) { e.preventDefault(); return edAction(a.dataset.ed, a); }
+  const tb = e.target.closest('[data-edtab]'); if (tb) { ed.tab = tb.dataset.edtab; return updateEditor(); }
+  const mv = e.target.closest('[data-nid]'); if (mv) { ed.cur = mv.dataset.nid; return updateEditor(); }
+  const go = e.target.closest('[data-goto]'); if (go) { e.preventDefault(); ed.cur = go.dataset.goto; ed.tab = 'tree'; return updateEditor(); }
+});
+main.addEventListener('change', (e) => {
+  if (screen !== 'editor') return;
+  const cb = e.target.closest('[data-line]'); if (!cb) return;
+  const i = +cb.dataset.line; cb.checked ? ed.sel.add(i) : ed.sel.delete(i); updateEditor();
+});
+document.addEventListener('keydown', (e) => {
+  if (screen !== 'editor' || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.querySelector('dialog[open]')) return;
+  const map = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', ArrowDown: 'last' };
+  if (map[e.key]) { e.preventDefault(); edAction(map[e.key]); }
+});
+
+// =====================================================================
+//  Allenamento
+// =====================================================================
+let sess = null;
+const SPEED = { slow: 900, normal: 550, fast: 250 };
+function buildQueue(mode, opts = {}) {
+  const now = Date.now(), q = [];
+  if (opts.lines) return opts.order === 'rand' ? shuffle([...opts.lines]) : opts.lines;
+  const chs = opts.cids ? opts.cids.map((id) => state.chapters[id]).filter(Boolean) : chapters();
+  for (const ch of chs) {
+    const t = tree(ch);
+    for (const l of t.lines) {
+      const mine = l.filter((n) => t.info[n].mover === ch.color);
+      if (!mine.length) continue;
+      if (mode === 'review' && !mine.some((n) => isDue(card(ch.id, n), now))) continue;
+      if (mode === 'learn' && !mine.some((n) => isNew(card(ch.id, n)))) continue;
+      q.push({ cid: ch.id, line: l });
+    }
+  }
+  if (mode === 'learn') return q.slice(0, settings.newLines);
+  if (mode === 'free' && freeOrder === 'rand') return shuffle(q);
+  return q;
+}
+function startSession(mode, opts = {}) {
+  const queue = buildQueue(mode, { ...opts, order: mode === 'free' ? freeOrder : 'seq' });
+  if (!queue.length) { toast(mode === 'review' ? 'Niente da ripassare adesso 🎉' : 'Nessuna linea da allenare'); return; }
+  sess = {
+    mode, queue, idx: 0, alive: true, srs: mode !== 'free' || freeSrs,
+    title: opts.title || { review: '🔔 Ripasso dilazionato', learn: '🌱 Linee nuove', free: '🎯 Allenamento libero' }[mode],
+    asked: 0, ok: 0, xp: 0, combo: 0, best: 0, lines: 0, graded: new Set(), pending: null, origin: screen === 'editor' ? { cid: ed.cid, cur: ed.cur } : null,
+  };
+  screen = 'trainer'; mountTrainer(); runSession();
+}
+function mountTrainer() {
+  setFull(true);
+  main.innerHTML = `<div class="tr">
+    <div class="tr-top"><button class="nav-btn" id="trQuit" aria-label="Esci">✕</button><div class="tr-prog"><i id="trProg"></i></div><span class="combo" id="trCombo"></span></div>
+    <div class="tr-head" id="trHead"></div>
+    <div class="board-wrap"><div id="trBoard" class="board"></div></div>
+    <div class="tr-msg" id="trMsg"><span class="tr-face" id="trFace">🦄</span><span class="tr-text" id="trText">Si parte!</span></div>
+    <div class="tr-cmt" id="trCmt" hidden></div>
+    <div class="chips center tr-btns"><button class="chip" id="trHint">💡 Suggerimento</button><button class="chip muted" id="trSkip">⏭ Salta linea</button></div>
+  </div>`;
+  makeBoard($('#trBoard'), 'white', onTrainerMove);
+  $('#trQuit').onclick = () => endSession(true);
+  $('#trHint').onclick = () => { const p = sess && sess.pending; if (!p) return; p.fail = true; showArrow(p.info); say('💡', `La mossa è ${fmt(p.info.san)}`, 'learn'); };
+  $('#trSkip').onclick = () => { if (!sess) return; sess.skipLine = true; if (sess.pending) { const p = sess.pending; sess.pending = null; p.resolve({ skipped: true }); } };
+}
+function say(face, text, cls = '') {
+  const m = $('#trMsg'); if (!m) return;
+  $('#trFace').textContent = face; $('#trText').textContent = text;
+  m.className = 'tr-msg' + (cls ? ' ' + cls : '');
+}
+function showComment(txt) { const c = $('#trCmt'); if (!c) return; c.hidden = !txt; c.textContent = txt ? '📝 ' + txt : ''; }
+function showArrow(i) { if (cg) cg.setAutoShapes([{ orig: i.from, dest: i.to, brush: 'green' }]); }
+function setPos(i, movableColor) {
+  if (!cg) return;
+  cg.set({
+    fen: i.fen, turnColor: colorName(i.turn || 'w'), lastMove: i.from ? [i.from, i.to] : undefined, check: !!i.check,
+    movable: { color: movableColor ? colorName(movableColor) : undefined, dests: movableColor ? dests(i.fen) : new Map() },
+  });
+}
+function updateTrainerTop() {
+  if (!sess) return;
+  $('#trProg').style.width = `${Math.round(sess.idx / sess.queue.length * 100)}%`;
+  const c = $('#trCombo'); c.textContent = sess.combo >= 2 ? `🔥×${sess.combo}` : '';
+}
+async function runSession() {
+  const s = sess;
+  while (s.alive && s.idx < s.queue.length) {
+    const item = s.queue[s.idx], ch = state.chapters[item.cid];
+    if (ch) {
+      const t = tree(ch);
+      const line = item.line.filter((n) => t.info[n]);
+      if (s.mode === 'learn') {
+        const ran = await runLine(s, ch, t, line, 'learn');
+        if (ran && s.alive && !s.skipLine) { say('🧠', 'Ora a memoria, senza aiuti!', 'learn'); await sleep(900); await runLine(s, ch, t, line, 'quiz'); }
+      } else await runLine(s, ch, t, line, s.mode);
+    }
+    s.skipLine = false; s.idx++; updateTrainerTop();
+  }
+  if (s.alive) endSession(false);
+}
+// esegue una linea; ritorna true se ha chiesto almeno una mossa
+async function runLine(s, ch, t, line, phase) {
+  const now = Date.now(), me = ch.color;
+  const shouldAsk = (n) => {
+    if (t.info[n].mover !== me) return false;
+    const c = card(ch.id, n);
+    if (phase === 'review') return isDue(c, now) && !s.graded.has(ckey(ch.id, n));
+    if (phase === 'quiz') return s.learned && s.learned.has(n);
+    return true;
+  };
+  const firstAsk = line.findIndex(shouldAsk);
+  if (firstAsk < 0) return false;
+  if (phase === 'learn') s.learned = new Set(line.filter((n) => t.info[n].mover === me && isNew(card(ch.id, n))));
+  if (!cg || !s.alive) return false;
+  cg.set({ orientation: colorName(me) });
+  cg.setAutoShapes([]); showComment('');
+  $('#trHead').textContent = `${s.title} · ${ch.emoji} ${ch.name} · linea ${s.idx + 1}/${s.queue.length}`;
+  setPos(t.info.root, null);
+  say('🦄', phase === 'learn' ? 'Impariamo questa linea: segui le frecce!' : 'Guarda la posizione…');
+  await sleep(450);
+  let asked = 0;
+  for (let j = 0; j < line.length; j++) {
+    if (!s.alive || s.skipLine) return asked > 0;
+    const n = line[j], i = t.info[n];
+    if (j < firstAsk || !shouldAsk(n)) {
+      await sleep(j < firstAsk ? 260 : SPEED[settings.speed] || 550);
+      if (!s.alive || s.skipLine) return asked > 0;
+      setPos(i, null); sfx('move');
+      if (j >= firstAsk && ch.nodes[n].c) showComment(ch.nodes[n].c);
+      continue;
+    }
+    asked++;
+    const parent = t.info[i.parent];
+    const c = card(ch.id, n), wasDue = isDue(c);
+    const hint = phase === 'learn' && isNew(c);
+    if (!cg) return true;
+    setPos(parent, me); cg.setAutoShapes(hint ? [{ orig: i.from, dest: i.to, brush: 'green' }] : []);
+    say(hint ? '👀' : '🤔', hint ? `Gioca ${fmt(i.san)} (segui la freccia)` : 'Tocca a te! Qual è la mossa del tuo repertorio?', hint ? 'learn' : '');
+    const res = await new Promise((resolve) => { s.pending = { resolve, info: i, nid: n, parentId: i.parent, ch, t, fail: hint }; });
+    s.pending = null;
+    if (res.skipped || !s.alive) return true;
+    // valutazione
+    const ok = !res.fail;
+    if (!hint) {
+      s.asked++; addStat('moves');
+      if (ok) { s.ok++; s.combo++; s.best = Math.max(s.best, s.combo); const xp = 10 + Math.min(s.combo, 10); s.xp += xp; addStat('ok'); addStat('xp', xp); floatXpAtBoard(`+${xp}`); }
+      else s.combo = 0;
+      if (s.srs && !(phase === 'learn')) { grade(ch.id, n, ok, wasDue || phase === 'review'); s.graded.add(ckey(ch.id, n)); }
+      if (phase === 'quiz' && !ok && s.learned) s.learned.delete(n);
+    }
+    if (!cg) return true;
+    setPos(i, null); cg.setAutoShapes([]); sfx(ok || hint ? 'good' : 'move');
+    flash(ok || hint ? 'ok' : 'bad');
+    say(hint ? '👍' : ok ? pick(['🤩', '😎', '🥳', '🦄']) : '😅', hint ? 'Ottimo, continua!' : ok ? pick(['Esatto!', 'Perfetto!', 'Bravo!', 'Proprio quella!', 'Memoria d\'acciaio!']) + (s.combo >= 3 ? ` Combo ×${s.combo}!` : '') : `Ora la ricordi: ${fmt(i.san)} ✍️`, hint ? 'learn' : ok ? 'ok' : 'bad');
+    updateTrainerTop();
+    showComment(ch.nodes[n].c || '');
+    await sleep(ch.nodes[n].c ? 900 : 450);
+  }
+  // fine linea
+  if (phase === 'quiz' && s.learned) {
+    for (const n of s.learned) { grade(ch.id, n, true, false); s.graded.add(ckey(ch.id, n)); }
+    s.learned = null;
+  }
+  if (phase !== 'learn') { s.lines++; addStat('lines'); addStat('xp', 20); s.xp += 20; }
+  save();
+  if (phase !== 'learn') { say('🎉', 'Linea completata! +20 XP', 'ok'); sfx('good'); const r = $('#trBoard').getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, 24); await sleep(900); }
+  return true;
+}
+async function onTrainerMove(orig, dest) {
+  const p = sess && sess.pending; if (!p) return;
+  const parent = p.t.info[p.parentId];
+  let promotion;
+  if (isPromotion(parent.fen, orig, dest)) promotion = p.info.from === orig && p.info.to === dest && p.info.promo ? p.info.promo : await askPromotion(parent.turn);
+  const g = new Chess(parent.fen); let m;
+  try { m = g.move({ from: orig, to: dest, promotion }); } catch { setPos(parent, p.ch.color); return; }
+  if (m.san === p.info.san) { sess.pending = null; p.resolve({ fail: p.fail }); return; }
+  // un'altra mossa del repertorio in questa posizione?
+  const alt = p.t.kids(p.parentId).find((k) => p.t.info[k].san === m.san && p.t.info[k].mover === p.ch.color);
+  sfx('bad');
+  cg.set({ fen: g.fen(), lastMove: [orig, dest], movable: { color: undefined, dests: new Map() } });
+  if (alt) {
+    say('🙂', `Anche ${fmt(m.san)} è nel repertorio, ma in questa linea si gioca un'altra mossa. Riprova!`, 'learn');
+  } else {
+    p.fail = true; flash('bad'); sess.combo = 0; updateTrainerTop();
+    say('🙈', `No, ${fmt(m.san)} non è nel tuo repertorio. Guarda la freccia!`, 'bad');
+  }
+  await sleep(700);
+  if (sess && sess.pending === p) { setPos(parent, p.ch.color); if (p.fail) showArrow(p.info); }
+}
+function flash(kind) {
+  const b = $('#trBoard'); if (!b) return;
+  b.classList.remove('flash-ok', 'flash-bad', 'shake'); void b.offsetWidth;
+  b.classList.add(kind === 'ok' ? 'flash-ok' : 'flash-bad'); if (kind !== 'ok') b.classList.add('shake');
+}
+function floatXpAtBoard(txt) { const r = $('#trBoard')?.getBoundingClientRect(); if (r) popXp(r.left + r.width / 2 - 20, r.top + r.height / 3, txt); }
+function popXp(x, y, txt) { const el = document.createElement('div'); el.className = 'xp-float'; el.textContent = txt; el.style.left = x + 'px'; el.style.top = y + 'px'; document.body.append(el); setTimeout(() => el.remove(), 1000); }
+function endSession(quit) {
+  const s = sess; if (!s) return;
+  s.alive = false; if (s.pending) { const p = s.pending; s.pending = null; p.resolve({ skipped: true }); }
+  save(); destroyBoard(); sess = null;
+  if (quit && !s.asked) { return backFrom(s); }
+  screen = 'summary'; setFull(true);
+  const acc = s.asked ? Math.round(s.ok / s.asked * 100) : 100;
+  const face = acc >= 90 ? '🏆' : acc >= 70 ? '🤩' : acc >= 50 ? '💪' : '🌱';
+  main.innerHTML = `<div class="summary card">
+    <span class="big">${face}</span>
+    <h2 style="margin:6px 0 0">${quit ? 'Sessione interrotta' : 'Sessione completata!'}</h2>
+    <p class="muted">${acc >= 90 ? 'Repertorio a prova di bomba!' : acc >= 70 ? 'Ottimo lavoro, continua così!' : 'Ogni errore oggi è una vittoria domani 💜'}</p>
+    <div class="sum-stats">
+      <div class="stat"><b style="color:var(--ok)">${acc}%</b><small>🎯 precisione</small></div>
+      <div class="stat"><b style="color:var(--brand)">+${s.xp}</b><small>⭐ XP</small></div>
+      <div class="stat"><b>${s.asked}</b><small>♟️ mosse allenate</small></div>
+      <div class="stat"><b style="color:var(--warn)">×${s.best}</b><small>🔥 combo migliore</small></div>
+    </div>
+    <div class="chips center"><button class="btn" id="sumBack">Continua</button></div></div>`;
+  if (!quit) confetti(innerWidth / 2, innerHeight / 3, 80);
+  sfx('good');
+  $('#sumBack').onclick = () => backFrom(s);
+}
+function backFrom(s) {
+  if (s.origin && state.chapters[s.origin.cid]) { openEditor(s.origin.cid, s.origin.cur); return; }
+  screen = 'tabs'; render();
+}
+
+// =====================================================================
+//  Suoni
+// =====================================================================
+let actx = null;
+function sfx(kind) {
+  if (!settings.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    const t0 = actx.currentTime;
+    const tone = (f, at, dur, type = 'triangle', vol = 0.2) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(vol, t0 + at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur); o.connect(g).connect(actx.destination); o.start(t0 + at); o.stop(t0 + at + dur + 0.05); };
+    if (kind === 'move') tone(180, 0, 0.08, 'square', 0.08);
+    if (kind === 'good') { tone(659, 0, 0.15); tone(988, 0.08, 0.22); }
+    if (kind === 'bad') { tone(220, 0, 0.18, 'sawtooth', 0.08); tone(165, 0.1, 0.25, 'sawtooth', 0.08); }
+  } catch {}
+}
+
+// =====================================================================
+//  Sincronizzazione (Gist segreto su GitHub)
+// =====================================================================
+const FILE = 'repertorio-data.json', ORG_FILE = 'organizzato-data.json', DESC = 'Organizzato · dati sincronizzati (non eliminare)';
+const TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=gist&description=Repertorio%20sync';
+const PUBLIC_URL = 'https://luiggi404.github.io/repertorio/';
+let sync = rd(SYNC_KEY);
+let syncState = sync ? 'idle' : 'off', syncMsg = '', syncing = false, syncAgain = false, syncTimer = null;
+const saveSync = () => wr(SYNC_KEY, sync);
+async function api(path, opt = {}, token = sync && sync.token) {
+  const headers = { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}` };
+  if (opt.body) headers['Content-Type'] = 'application/json';
+  const r = await fetch('https://api.github.com' + path, { ...opt, headers, cache: 'no-store' });
+  if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+  return r.status === 204 ? null : r.json();
+}
+function setSync(st, msg = '') {
+  syncState = st; syncMsg = msg;
+  const b = $('#syncBtn'); b.classList.remove('ok', 'err', 'sync');
+  if (st === 'ok' || st === 'idle') b.classList.add('ok'); if (st === 'err') b.classList.add('err'); if (st === 'sync') b.classList.add('sync');
+  if ($('#setDlg').open) renderSyncBox();
+}
+async function connect(token) {
+  token = token.trim();
+  const user = await api('/user', {}, token);
+  let mine = null, org = null;
+  for (let p = 1; p <= 5 && !mine; p++) {
+    const page = await api(`/gists?per_page=100&page=${p}`, {}, token);
+    mine = page.find((g) => g.files && g.files[FILE]) || null;
+    org = org || page.find((g) => g.files && g.files[ORG_FILE]) || null;
+    if (page.length < 100) break;
+  }
+  let gistId;
+  if (mine) gistId = mine.id;
+  else if (org) { await api('/gists/' + org.id, { method: 'PATCH', body: JSON.stringify({ files: { [FILE]: { content: stable(state) } } }) }, token); gistId = org.id; }
+  else gistId = (await api('/gists', { method: 'POST', body: JSON.stringify({ description: DESC, public: false, files: { [FILE]: { content: stable(state) } } }) }, token)).id;
+  sync = { token, gistId, login: user.login, last: 0 }; saveSync();
+  await syncNow();
+}
+async function syncNow() {
+  if (!sync || !sync.gistId) return;
+  if (syncing) { syncAgain = true; return; }
+  syncing = true; setSync('sync');
+  try {
+    const g = await api('/gists/' + sync.gistId);
+    const f = g.files && g.files[FILE];
+    let remote = emptyState();
+    if (f) { const txt = f.truncated ? await (await fetch(f.raw_url, { cache: 'no-store' })).text() : f.content; try { remote = normalize(JSON.parse(txt)); } catch {} }
+    const merged = merge(state, remote), ms = stable(merged);
+    if (ms !== stable(state)) {
+      state = merged; persist();
+      if (screen === 'tabs' && !document.querySelector('dialog[open]')) render();
+      if (screen === 'editor' && ed) { if (!state.chapters[ed.cid]) { screen = 'tabs'; render(); } else if (document.activeElement !== $('#edCmt')) updateEditor(); }
+    }
+    if (ms !== stable(remote)) await api('/gists/' + sync.gistId, { method: 'PATCH', body: JSON.stringify({ files: { [FILE]: { content: ms } } }) });
+    sync.last = Date.now(); saveSync(); setSync('ok');
+  } catch (e) {
+    if (e.status === 401 || e.status === 403) setSync('err', 'la chiave GitHub non è valida o è scaduta');
+    else if (e.status === 404) setSync('err', 'l\'archivio su GitHub non esiste più');
+    else setSync('offline');
+  } finally { syncing = false; if (syncAgain) { syncAgain = false; syncNow(); } }
+}
+function scheduleSync() { if (!sync) return; clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 1500); }
+setInterval(() => { if (sync && !document.hidden && screen !== 'trainer') syncNow(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && sync) syncNow(); });
+window.addEventListener('online', () => sync && syncNow());
+function ago(ms) { if (!ms) return 'mai'; const s = Math.round((Date.now() - ms) / 1000); return s < 10 ? 'proprio ora' : s < 60 ? `${s} secondi fa` : s < 3600 ? `${Math.round(s / 60)} minuti fa` : `${Math.round(s / 3600)} ore fa`; }
+const deviceLink = () => PUBLIC_URL + '#sync=' + encodeURIComponent(sync.token);
+function renderSyncBox() {
+  const box = $('#syncBox');
+  if (!sync) {
+    const orgSync = rd('organizzato.sync');
+    box.innerHTML = `
+      ${orgSync && orgSync.token ? `<p>✨ Su questo dispositivo Organizzato è già collegato: puoi usare lo stesso collegamento.</p><button class="btn" id="useOrg" style="margin-bottom:12px">Usa il collegamento di Organizzato</button><p>Oppure:</p>` : ''}
+      <p>Il repertorio viene salvato in un archivio segreto (Gist) del tuo GitHub, così Mac e iPhone hanno sempre le stesse linee.</p>
+      <ol class="steps">
+        <li><b>Hai già collegato Organizzato?</b> Puoi incollare qui sotto lo stesso link o la stessa chiave <b>ghp_</b>.</li>
+        <li>Altrimenti apri <a href="${TOKEN_URL}" target="_blank" rel="noopener"><b>questa pagina di GitHub ↗</b></a>, scegli <b>No expiration</b>, lascia spuntato solo <b>gist</b> e premi <b>Generate token</b>.</li>
+      </ol>
+      <div class="row"><input type="text" id="tokenIn" placeholder="Incolla qui la chiave o il link" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" id="connectBtn">Collega</button></div>
+      <p id="syncErr" style="color:var(--late);margin-top:8px" hidden></p>`;
+    const doConnect = async (v, btn) => {
+      const m = v.match(/#sync=([^\s&]+)/); if (m) v = decodeURIComponent(m[1]);
+      btn.disabled = true; const old = btn.textContent; btn.textContent = '…';
+      try { await connect(v); renderSyncBox(); toast('Sincronizzazione attiva! ☁️'); confetti(innerWidth / 2, innerHeight / 3, 40); }
+      catch (e) { sync = null; saveSync(); setSync('off'); const err = $('#syncErr'); if (err) { err.hidden = false; err.textContent = e.status === 401 ? 'Chiave non valida: controlla di averla copiata tutta.' : e.status === 403 || e.status === 404 ? 'La chiave non ha il permesso "gist".' : 'Connessione non riuscita, riprova.'; } btn.disabled = false; btn.textContent = old; }
+    };
+    $('#connectBtn').onclick = () => { const v = $('#tokenIn').value.trim(); if (v) doConnect(v, $('#connectBtn')); };
+    if ($('#useOrg')) $('#useOrg').onclick = () => doConnect(orgSync.token, $('#useOrg'));
+    return;
+  }
+  const stTxt = syncState === 'err' ? `⚠️ Problema: ${syncMsg}` : syncState === 'offline' ? '📴 Offline, riprovo appena torna la rete' : syncState === 'sync' ? '🔄 Sincronizzo…' : `✅ Tutto sincronizzato · ${ago(sync.last)}`;
+  box.innerHTML = `<p>Collegato come <b>@${esc(sync.login || '')}</b><br>${stTxt}</p>
+    <div class="chips"><button class="chip" id="syncNowBtn">🔄 Sincronizza ora</button><button class="chip" id="copyLink">📋 Copia link per l'iPhone</button><button class="chip danger" id="unlinkBtn">Scollega</button></div>
+    <p style="margin-top:10px">📱 Sull'iPhone: aggiungi l'app alla schermata Home, aprila dall'icona, tocca ⚙️ e incolla il link. 🔒 Il link contiene la tua chiave: non condividerlo.</p>`;
+  $('#syncNowBtn').onclick = () => syncNow();
+  $('#copyLink').onclick = async () => { try { await navigator.clipboard.writeText(deviceLink()); toast('Link copiato! Incollalo nell\'app sull\'iPhone 📋'); } catch { toast('Copia non riuscita'); } };
+  $('#unlinkBtn').onclick = async () => {
+    const v = await ask('Scollegare questo dispositivo?', 'Il repertorio resta qui e su GitHub, ma smette di sincronizzarsi su questo dispositivo.', [{ label: 'Annulla', value: null, cls: 'chip muted' }, { label: 'Scollega', value: 1, cls: 'chip danger' }]);
+    if (!v) return; sync = null; saveSync(); setSync('off'); $('#setDlg').showModal(); renderSyncBox();
+  };
+}
+function handleSyncHash() {
+  if (!location.hash.startsWith('#sync=')) return false;
+  const token = decodeURIComponent(location.hash.slice(6));
+  history.replaceState(null, '', location.pathname + location.search);
+  if (sync && sync.token === token) { syncNow(); return true; }
+  toast('Collego questo dispositivo… ☁️');
+  connect(token).then(() => { toast('Dispositivo collegato! ☁️'); confetti(innerWidth / 2, innerHeight / 3, 40); })
+    .catch(() => { sync = null; saveSync(); setSync('off'); toast('Collegamento non riuscito 😕'); });
+  return true;
+}
+window.addEventListener('hashchange', handleSyncHash);
+
+// impostazioni
+function openSettings() {
+  renderSyncBox();
+  $('#sGoal').value = settings.goal; $('#sNew').value = settings.newLines;
+  renderSetChips(); $('#setDlg').showModal();
+}
+function renderSetChips() {
+  document.querySelectorAll('#sSpeed .chip').forEach((b) => b.classList.toggle('on', b.dataset.sp === settings.speed));
+  document.querySelectorAll('#sNot .chip').forEach((b) => b.classList.toggle('on', b.dataset.not === settings.notation));
+  $('#sSound').classList.toggle('on', settings.sound); $('#sSound').textContent = settings.sound ? '🔊 Suoni attivi' : '🔇 Suoni spenti';
+}
+$('#setBtn').addEventListener('click', openSettings);
+$('#syncBtn').addEventListener('click', () => { if (sync) syncNow(); openSettings(); });
+$('#sSpeed').addEventListener('click', (e) => { const b = e.target.closest('[data-sp]'); if (b) { settings.speed = b.dataset.sp; saveSettings(); renderSetChips(); } });
+$('#sNot').addEventListener('click', (e) => { const b = e.target.closest('[data-not]'); if (b) { settings.notation = b.dataset.not; saveSettings(); renderSetChips(); if (screen === 'editor') updateEditor(); } });
+$('#sSound').addEventListener('click', () => { settings.sound = !settings.sound; saveSettings(); renderSetChips(); });
+$('#sGoal').addEventListener('change', (e) => { settings.goal = Math.min(500, Math.max(5, Math.round(+e.target.value) || 30)); e.target.value = settings.goal; saveSettings(); });
+$('#sNew').addEventListener('change', (e) => { settings.newLines = Math.min(50, Math.max(1, Math.round(+e.target.value) || 5)); e.target.value = settings.newLines; saveSettings(); });
+$('#setDlg').addEventListener('close', () => { if (screen === 'tabs') render(); });
+$('#bkExport').addEventListener('click', () => { download(`repertorio-backup-${todayStr()}.json`, JSON.stringify(state, null, 1), 'application/json'); toast('Backup scaricato 💾'); });
+$('#bkImport').addEventListener('click', () => $('#bkFile').click());
+$('#bkFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { state = merge(state, normalize(JSON.parse(await f.text()))); save(); render(); toast('Backup importato e unito 📂'); } catch { toast('File non valido 😕'); }
+  e.target.value = '';
+});
+
+// =====================================================================
+//  Effetti
+// =====================================================================
+let toastTimer;
+function toast(msg, actionLabel, action) {
+  const el = $('#toast'); el.innerHTML = ''; el.append(msg);
+  if (actionLabel) { const b = document.createElement('button'); b.className = 'chip'; b.textContent = actionLabel; b.onclick = () => { action(); el.classList.remove('show'); }; el.append(b); }
+  el.classList.add('show'); clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), actionLabel ? 5000 : 2600);
+}
+function confetti(x, y, n) {
+  const colors = ['#7c5cff', '#ff7ac6', '#22c55e', '#ff9f1c', '#38bdf8', '#facc15'];
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('div'); c.className = 'confetti'; c.style.background = colors[i % colors.length]; document.body.appendChild(c);
+    const a = Math.random() * Math.PI * 2, v = 120 + Math.random() * 220, dx = Math.cos(a) * v, dy = Math.sin(a) * v - 180;
+    c.animate([{ transform: `translate(${x}px, ${y}px) rotate(0)`, opacity: 1 }, { transform: `translate(${x + dx}px, ${y + dy + 400}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }],
+      { duration: 900 + Math.random() * 600, easing: 'cubic-bezier(.2,.6,.4,1)' }).onfinish = () => c.remove();
+  }
+}
+$('#mascot').addEventListener('click', (e) => {
+  const r = e.currentTarget.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, 12);
+  toast(pick(['Il cavallo salta, io volo! 🦄', 'Prima le aperture, poi il mondo! 🌍', 'Ripassa oggi, vinci domani 🏆', 'Hai controllato f7? 👀', 'Una linea al giorno toglie il blunder di torno 🍎']));
+});
+window.addEventListener('storage', (e) => { if (e.key === KEY) { state = normalize(rd(KEY)); if (screen === 'tabs') render(); } });
+
+// =====================================================================
+//  Avvio
+// =====================================================================
+setSync(sync ? 'idle' : 'off');
+render();
+if (!handleSyncHash() && sync) syncNow();
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+window.__app = { get state() { return state; }, get sess() { return sess; }, get ed() { return ed; }, play: (o, d) => (screen === 'trainer' ? onTrainerMove(o, d) : onEditorMove(o, d)) };
+</script>
+</body>
+</html>
