@@ -333,6 +333,36 @@
   .pvrow .pv { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
   .pvrow:hover .pv { color: var(--ink); }
   @media (max-width: 400px) { .board-row { min-width: 0; } .evalbar { width: 12px; } }
+
+  /* ---------- scacchiera più grande & layout stabile ---------- */
+  body.full .wrap { max-width: 1440px; }
+  .evalbar .eb-white { height: var(--pct, 50%); }
+  .engine { min-height: 168px; }
+  .ed-info { min-height: 44px; }
+  #edActs { min-height: 30px; }
+  @media (max-width: 699px) {
+    .board-row { flex-direction: column; gap: 0; width: calc(100% + 32px); margin-inline: -16px; min-width: 0; }
+    .evalbar { width: 100%; height: 7px; border-radius: 0; box-shadow: none; }
+    .evalbar .eb-white { top: 0; bottom: 0; left: 0; right: auto; height: 100%; width: var(--pct, 50%); transition: width .45s ease; }
+    .evalbar.flip .eb-white { left: auto; right: 0; }
+    .evalbar .eb-mid { top: 0; bottom: 0; left: calc(50% - 1px); width: 2px; height: auto; }
+    .board-row .board-wrap, .tr .board-wrap { border-radius: 0; box-shadow: none; }
+    .board-row .board, .tr .board { border-radius: 0; }
+    .tr .board-wrap { width: calc(100% + 32px); margin-inline: -16px; min-width: 0; max-width: none; }
+    .ctrl { gap: 6px; margin-top: 12px; }
+    .ctrl .nav-btn { flex: 1; max-width: 68px; }
+    .ed-top { padding-block: 10px; }
+  }
+  @media (min-width: 700px) {
+    .tr .board-wrap { width: min(100%, 720px, calc(100dvh - 250px)); }
+  }
+  @media (min-width: 900px) {
+    .ed-grid { grid-template-columns: minmax(0, calc(100dvh - 126px)) minmax(340px, 430px); justify-content: center; align-items: start; gap: 24px; }
+    .board-row { width: min(100%, calc(100dvh - 150px)); max-width: none; min-width: 0; }
+    .ed-right { height: calc(100dvh - 112px); max-height: none; overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding-right: 0; }
+    .ed-right > * { flex: none; }
+    .ed-right .panel { flex: 1 1 auto; min-height: 120px; overflow: auto; max-height: none; }
+  }
 </style>
 </head>
 <body>
@@ -1019,7 +1049,7 @@ function mountEditor() {
       <button class="round-btn" data-ed="menu" aria-label="Opzioni capitolo">⋯</button>
     </div>
     <div class="ed-grid">
-      <div>
+      <div class="ed-left">
         <div class="board-row"><div class="evalbar" id="edEval" hidden><div class="eb-white"></div><div class="eb-mid"></div></div><div class="board-wrap"><div id="edBoard" class="board"></div></div></div>
         <div class="ctrl">
           <button class="nav-btn" data-ed="first" aria-label="Inizio">${ICON.first}</button>
@@ -1029,9 +1059,9 @@ function mountEditor() {
           <button class="nav-btn" data-ed="flip" aria-label="Gira scacchiera">${ICON.flip}</button>
           <button class="btn" data-ed="trainHere" style="padding:8px 16px">Allena da qui</button>
         </div>
-        <div class="card engine" id="edEngine"></div>
       </div>
       <div class="ed-right">
+        <div class="card engine" id="edEngine"></div>
         <div class="ed-info" id="edInfo"></div>
         <textarea id="edCmt" placeholder="Nota su questa posizione: piani, trappole, idee…" maxlength="1000"></textarea>
         <div class="chips" id="edActs"></div>
@@ -1293,7 +1323,7 @@ function renderEngine() {
   const pct = winPct(shown);
   const flip = cg && cg.state.orientation === 'black';
   bar.classList.toggle('flip', flip);
-  bar.querySelector('.eb-white').style.height = `${pct}%`;
+  bar.style.setProperty('--pct', `${pct}%`);
   bar.title = on ? fmtEval(shown) : '';
   // frecce: repertorio (verde) + mossa migliore del motore (blu)
   if (cg) {
@@ -1836,7 +1866,7 @@ setSync(sync ? 'idle' : 'off');
 render();
 if (!handleSyncHash() && sync) syncNow();
 // aggiornamento automatico: se è uscita una versione nuova, ricarica l'app
-const APP_VERSION = '6';
+const APP_VERSION = '7';
 let reloading = false;
 async function checkUpdate() {
   if (reloading || screen === 'trainer' || location.protocol === 'file:') return;
