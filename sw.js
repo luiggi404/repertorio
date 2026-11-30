@@ -1,7 +1,7 @@
 // Cache per far funzionare l'app anche offline
-const CACHE = 'repertorio-v2';
+const CACHE = 'repertorio-v3';
 const FILES = [
-  './', './index.html', './manifest.webmanifest', './icon.svg',
+  './', './index.html', './manifest.webmanifest', './icon.png',
   './lib/chess.js', './lib/chessground.min.js', './lib/chessground.base.css', './lib/chessground.cburnett.css',
 ];
 
