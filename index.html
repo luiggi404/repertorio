@@ -310,6 +310,29 @@
   .tr-line span, .tr-line b { white-space: nowrap; padding: 1px 4px; border-radius: 5px; }
   .tr-line .fut { color: var(--line); }
   .tr-line b { background: var(--accent); color: #fffaf2; font-weight: 600; }
+
+  /* ---------- motore & barra di valutazione ---------- */
+  .ed-grid > div, .ed-right, .engine, .eng-lines { min-width: 0; }
+  .board-row { display: flex; gap: 8px; align-items: stretch; width: min(100%, 584px, calc(100dvh - 256px)); min-width: 260px; margin: 0 auto; }
+  .board-row .board-wrap { flex: 1; width: auto; min-width: 0; margin: 0; }
+  .evalbar { width: 16px; flex: none; position: relative; border-radius: 4px; overflow: hidden; background: #3d352c; box-shadow: 0 0 0 1px rgba(80, 55, 30, .3); }
+  .evalbar .eb-white { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: #f6f1e7; transition: height .45s ease; }
+  .evalbar.flip .eb-white { top: 0; bottom: auto; }
+  .evalbar .eb-mid { position: absolute; left: 0; right: 0; top: calc(50% - 1px); height: 2px; background: rgba(184, 137, 59, .8); }
+  .engine { margin-top: 16px; padding: 12px 14px; }
+  .eng-head { display: flex; align-items: center; gap: 12px; }
+  .eng-eval { font: 600 24px var(--serif); min-width: 70px; font-variant-numeric: tabular-nums; }
+  .eng-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+  .eng-meta span { font-weight: 600; font-size: 14px; }
+  .eng-meta small { color: var(--muted); font-size: 12.5px; }
+  .eng-note { margin: 10px 0 0; font-size: 14px; }
+  .eng-lines { margin-top: 8px; display: grid; grid-template-columns: minmax(0, 1fr); }
+  .engine { overflow: hidden; }
+  .pvrow { display: flex; gap: 10px; align-items: baseline; width: 100%; text-align: left; padding: 7px 2px; border: 0; border-top: 1px solid var(--line); background: none; cursor: pointer; font-size: 14.5px; }
+  .pvrow .ev { flex: none; width: 56px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .pvrow .pv { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+  .pvrow:hover .pv { color: var(--ink); }
+  @media (max-width: 400px) { .board-row { min-width: 0; } .evalbar { width: 12px; } }
 </style>
 </head>
 <body>
@@ -398,7 +421,7 @@
     <h3>Backup</h3>
     <div class="chips"><button class="chip" id="bkExport">Esporta tutto</button><button class="chip" id="bkImport">Importa backup</button><input type="file" id="bkFile" accept="application/json" hidden></div>
   </div>
-  <div class="set-sec"><p style="font-size:12px">Scacchiera: chessground (Lichess, GPL-3) · Regole: chess.js (BSD-2) · Pezzi: cburnett (CC BY-SA 3.0).</p></div>
+  <div class="set-sec"><p style="font-size:12px">Scacchiera: chessground (Lichess, GPL-3) · Motore: Stockfish.js 19 (GPL-3) · Regole: chess.js (BSD-2) · Pezzi: cburnett (CC BY-SA 3.0).</p></div>
   <div class="dlg-actions"><button class="btn" data-close>Fatto</button></div>
 </dialog>
 
@@ -437,7 +460,7 @@ function fmtIn(ms) {
 // =====================================================================
 //  Impostazioni & dati
 // =====================================================================
-let settings = { goal: 30, chunk: 10, speed: 'normal', notation: 'fig', sound: true, ...(rd(SET_KEY) || {}) };
+let settings = { goal: 30, chunk: 10, engine: true, speed: 'normal', notation: 'fig', sound: true, ...(rd(SET_KEY) || {}) };
 const saveSettings = () => wr(SET_KEY, settings);
 const DEVICE = rd(DEV_KEY) || (() => { const d = uid(); wr(DEV_KEY, d); return d; })();
 const emptyState = () => ({ v: 1, chapters: {}, deleted: {}, srs: {}, stats: {} });
@@ -689,7 +712,7 @@ const freeSel = new Set();
 let freeOrder = 'seq', freeSrs = true, learnSel = '';
 const main = $('#main');
 
-function destroyBoard() { if (cg) { try { cg.destroy(); } catch {} cg = null; } }
+function destroyBoard() { engineStop(); if (cg) { try { cg.destroy(); } catch {} cg = null; } }
 function setFull(on) { document.body.classList.toggle('full', on); }
 function mood() {
   const now = Date.now(); let due = 0, cards = 0;
@@ -964,6 +987,8 @@ function makeBoard(el, orientation, onMove) {
     drawable: { enabled: true, visible: true, brushes: {
       lime: { key: 'lm', color: '#15781B', opacity: 0.8, lineWidth: 10 },
       mag: { key: 'mg', color: '#003088', opacity: 0.55, lineWidth: 9 },
+      alt: { key: 'al', color: '#15781B', opacity: 0.4, lineWidth: 8 },
+      eng: { key: 'en', color: '#003088', opacity: 0.6, lineWidth: 9 },
       cyan: { key: 'cy', color: '#25e7ff', opacity: 0.85, lineWidth: 9 },
     } },
   });
@@ -995,7 +1020,7 @@ function mountEditor() {
     </div>
     <div class="ed-grid">
       <div>
-        <div class="board-wrap"><div id="edBoard" class="board"></div></div>
+        <div class="board-row"><div class="evalbar" id="edEval" hidden><div class="eb-white"></div><div class="eb-mid"></div></div><div class="board-wrap"><div id="edBoard" class="board"></div></div></div>
         <div class="ctrl">
           <button class="nav-btn" data-ed="first" aria-label="Inizio">${ICON.first}</button>
           <button class="nav-btn" data-ed="prev" aria-label="Indietro">${ICON.prev}</button>
@@ -1004,6 +1029,7 @@ function mountEditor() {
           <button class="nav-btn" data-ed="flip" aria-label="Gira scacchiera">${ICON.flip}</button>
           <button class="btn" data-ed="trainHere" style="padding:8px 16px">Allena da qui</button>
         </div>
+        <div class="card engine" id="edEngine"></div>
       </div>
       <div class="ed-right">
         <div class="ed-info" id="edInfo"></div>
@@ -1027,7 +1053,9 @@ function updateEditor() {
     fen: i.fen, turnColor: colorName(turn), lastMove: i.from ? [i.from, i.to] : undefined, check: !!i.check,
     movable: { color: colorName(turn), dests: dests(i.fen) },
   });
-  cg.setAutoShapes(t.kids(ed.cur).map((k, j) => ({ orig: t.info[k].from, dest: t.info[k].to, brush: j === 0 ? 'lime' : 'mag' })));
+  ed.shapes = t.kids(ed.cur).map((k, j) => ({ orig: t.info[k].from, dest: t.info[k].to, brush: j === 0 ? 'lime' : 'alt' }));
+  cg.setAutoShapes(ed.shapes);
+  analyse(i.fen);
   const lab = ed.cur === 'root' ? 'Posizione iniziale' : (() => { const l = moveLabel(t, ed.cur, true); return `Dopo ${l.num} ${l.san}`; })();
   const myTurn = turn === ch.color;
   const kids = t.kids(ed.cur);
@@ -1089,11 +1117,15 @@ function onCommentInput(e) {
   clearTimeout(cmtTimer); cmtTimer = setTimeout(() => touch(ch), 500);
 }
 async function onEditorMove(orig, dest) {
-  const ch = edCh(); const t = tree(ch); const i = t.info[ed.cur];
+  const i = tree(edCh()).info[ed.cur];
   let promotion;
   if (isPromotion(i.fen, orig, dest)) promotion = await askPromotion(i.turn);
+  playEditorMove({ from: orig, to: dest, promotion });
+}
+function playEditorMove(mv) {
+  const ch = edCh(); const t = tree(ch); const i = t.info[ed.cur];
   const g = new Chess(i.fen); let m;
-  try { m = g.move({ from: orig, to: dest, promotion }); } catch { return updateEditor(); }
+  try { m = g.move(mv); } catch { return updateEditor(); }
   sfx('move');
   let kid = t.kids(ed.cur).find((k) => t.info[k].san === m.san);
   if (!kid) {
@@ -1111,7 +1143,8 @@ async function edAction(a, el) {
     case 'prev': if (t.info[ed.cur].parent) ed.cur = t.info[ed.cur].parent; break;
     case 'next': { const k = t.kids(ed.cur)[0]; if (k) ed.cur = k; break; }
     case 'last': { let k; while ((k = t.kids(ed.cur)[0])) ed.cur = k; break; }
-    case 'flip': cg.toggleOrientation(); return;
+    case 'flip': cg.toggleOrientation(); renderEngine(); return;
+    case 'engine': settings.engine = !settings.engine; saveSettings(); if (!settings.engine) engineStop(); analyse(t.info[ed.cur].fen); return;
     case 'import': return openImport(ch.id);
     case 'promote': { const p = t.info[ed.cur].parent, arr = ch.nodes[p].ch; arr.splice(arr.indexOf(ed.cur), 1); arr.unshift(ed.cur); touch(ch); toast('Ora è la linea principale '); break; }
     case 'delete': {
@@ -1152,6 +1185,7 @@ main.addEventListener('click', (e) => {
   const a = e.target.closest('[data-ed]'); if (a) { e.preventDefault(); return edAction(a.dataset.ed, a); }
   const tb = e.target.closest('[data-edtab]'); if (tb) { ed.tab = tb.dataset.edtab; return updateEditor(); }
   const mv = e.target.closest('[data-nid]'); if (mv) { ed.cur = mv.dataset.nid; return updateEditor(); }
+  const pv = e.target.closest('[data-pv]'); if (pv) { const l = engine.lines[+pv.dataset.pv]; if (l && l.pv[0] && engine.fen === tree(edCh()).info[ed.cur].fen) playEditorMove({ from: l.pv[0].slice(0, 2), to: l.pv[0].slice(2, 4), promotion: l.pv[0][4] }); return; }
   const go = e.target.closest('[data-goto]'); if (go) { e.preventDefault(); ed.cur = go.dataset.goto; ed.tab = 'tree'; return updateEditor(); }
 });
 main.addEventListener('change', (e) => {
@@ -1164,6 +1198,110 @@ document.addEventListener('keydown', (e) => {
   const map = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', ArrowDown: 'last' };
   if (map[e.key]) { e.preventDefault(); edAction(map[e.key]); }
 });
+
+// =====================================================================
+//  Motore (Stockfish 19 lite, nel browser)
+// =====================================================================
+const MOBILE = navigator.maxTouchPoints > 0;
+const engine = { w: null, ready: false, failed: false, searching: false, waitBest: false, wt: null, fen: null, want: null, lines: [], depth: 0, timer: null, over: null };
+function engineStart() {
+  if (engine.w || engine.failed) return;
+  try { engine.w = new Worker('lib/stockfish/stockfish-19-lite-single.js'); }
+  catch { engine.failed = true; renderEngine(); return; }
+  engine.w.onmessage = (e) => onEngineLine(String(e.data));
+  engine.w.onerror = () => { engine.failed = true; renderEngine(); };
+  for (const c of ['uci', 'setoption name MultiPV value 3', 'setoption name Hash value 32', 'isready']) engine.w.postMessage(c);
+}
+// ferma l'analisi in corso: la prossima parte solo dopo il "bestmove" della vecchia
+function engineSync() {
+  if (!engine.w || engine.waitBest) return;
+  engine.w.postMessage('stop'); engine.waitBest = true; engine.searching = false;
+  clearTimeout(engine.wt); engine.wt = setTimeout(() => { if (engine.waitBest) { engine.waitBest = false; kick(); } }, 3000);
+}
+function engineStop() { engine.want = null; if (engine.searching) engineSync(); engine.fen = null; }
+function startSearch(fen) {
+  engine.fen = fen; engine.lines = []; engine.depth = 0; engine.searching = true;
+  engine.w.postMessage('position fen ' + fen);
+  engine.w.postMessage(`go depth ${MOBILE ? 20 : 24}`);
+}
+function kick() {
+  if (engine.ready && !engine.waitBest && !engine.searching && engine.want && settings.engine && screen === 'editor' && !engine.over && engine.fen !== engine.want) startSearch(engine.want);
+  renderEngine();
+}
+function analyse(fen) {
+  engine.want = fen;
+  if (!settings.engine) return renderEngine();
+  const g = new Chess(fen);
+  if (g.isGameOver()) { engineStop(); engine.over = g.isCheckmate() ? (g.turn() === 'w' ? 'b' : 'w') : 'draw'; engine.lines = []; return renderEngine(); }
+  engine.over = null;
+  engineStart();
+  if (engine.failed || !engine.ready || engine.fen === fen) return renderEngine();
+  engine.lines = [];
+  if (engine.searching) engineSync();
+  kick();
+}
+function onEngineLine(line) {
+  if (line === 'readyok') { engine.ready = true; return kick(); }
+  if (line.startsWith('bestmove')) {
+    if (engine.waitBest) { engine.waitBest = false; clearTimeout(engine.wt); return kick(); }
+    engine.searching = false; return scheduleEngineRender();
+  }
+  if (engine.waitBest || !engine.searching || !line.startsWith('info') || !line.includes(' pv ') || !engine.fen) return;
+  const num = (k) => { const m = line.match(new RegExp(` ${k} (-?\\d+)`)); return m ? +m[1] : null; };
+  const depth = num('depth'), mpv = num('multipv') || 1, cp = num('score cp'), mate = num('score mate');
+  const pv = line.split(' pv ')[1].trim().split(/\s+/);
+  const sign = engine.fen.split(' ')[1] === 'w' ? 1 : -1;
+  engine.lines[mpv - 1] = { depth, cp: cp == null ? null : cp * sign, mate: mate == null ? null : mate * sign, pv };
+  if (mpv === 1) engine.depth = depth;
+  scheduleEngineRender();
+}
+function scheduleEngineRender() { if (engine.timer) return; engine.timer = setTimeout(() => { engine.timer = null; renderEngine(); }, 180); }
+const winPct = (l) => (!l ? 50 : l.mate != null ? (l.mate > 0 ? 100 : 0) : 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * l.cp)) - 1));
+const fmtEval = (l) => (!l ? '…' : l.mate != null ? `#${l.mate > 0 ? '' : '−'}${Math.abs(l.mate)}` : `${l.cp > 0 ? '+' : l.cp < 0 ? '−' : ''}${(Math.abs(l.cp) / 100).toFixed(2)}`);
+function pvMoves(fen, pv, max = 10) {
+  const g = new Chess(fen), out = [];
+  for (const u of pv.slice(0, max)) { try { out.push(g.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] })); } catch { break; } }
+  return out;
+}
+function pvText(fen, moves) {
+  const f = fen.split(' '); let no = +f[5], turn = f[1];
+  return moves.map((m, i) => { const s = turn === 'w' ? `${no}. ${fmt(m.san)}` : i === 0 ? `${no}… ${fmt(m.san)}` : fmt(m.san); if (turn === 'b') no++; turn = turn === 'w' ? 'b' : 'w'; return s; }).join(' ');
+}
+function renderEngine() {
+  const box = $('#edEngine'), bar = $('#edEval');
+  if (!box || !bar || screen !== 'editor') return;
+  const on = !!settings.engine;
+  bar.hidden = !on;
+  const head = `<div class="eng-head"><b class="eng-eval" id="engEval"></b><div class="eng-meta"><span>Stockfish 19</span><small id="engDepth"></small></div>
+    <button class="chip sm${on ? ' on' : ''}" data-ed="engine">${on ? 'Motore acceso' : 'Motore spento'}</button></div>`;
+  let body = '';
+  const top = engine.lines[0];
+  if (!on) body = '<p class="muted eng-note">Accendi il motore per vedere la valutazione e le linee migliori.</p>';
+  else if (engine.failed) body = '<p class="muted eng-note">Il motore non si è avviato su questo dispositivo.</p>';
+  else if (engine.over) body = `<p class="muted eng-note">${engine.over === 'draw' ? 'Patta (stallo o materiale insufficiente).' : `Scacco matto: vince il ${engine.over === 'w' ? 'Bianco' : 'Nero'}.`}</p>`;
+  else if (!engine.ready) body = '<p class="muted eng-note">Avvio del motore…</p>';
+  else if (!engine.lines.length) body = '<p class="muted eng-note">Analisi in corso…</p>';
+  else if (engine.fen) body = `<div class="eng-lines">${engine.lines.filter(Boolean).map((l, i) => {
+    const ms = pvMoves(engine.fen, l.pv);
+    return `<button type="button" class="pvrow" data-pv="${i}" title="Tocca per giocare la prima mossa"><span class="ev">${fmtEval(l)}</span><span class="pv">${esc(pvText(engine.fen, ms))}</span></button>`;
+  }).join('')}</div>`;
+  if (box.dataset.state !== `${on}|${engine.ready}|${engine.failed}|${engine.over}` || on) { box.innerHTML = head + body; box.dataset.state = `${on}|${engine.ready}|${engine.failed}|${engine.over}`; }
+  const ev = $('#engEval'), dp = $('#engDepth');
+  const shown = engine.over ? (engine.over === 'draw' ? { cp: 0 } : { mate: engine.over === 'w' ? 1 : -1 }) : top;
+  if (ev) ev.textContent = on ? (engine.over ? (engine.over === 'draw' ? '½–½' : engine.over === 'w' ? '1–0' : '0–1') : fmtEval(top)) : '';
+  if (dp) dp.textContent = on && top && !engine.over ? `profondità ${engine.depth}${engine.searching ? '' : ' ✓'}` : '';
+  const pct = winPct(shown);
+  const flip = cg && cg.state.orientation === 'black';
+  bar.classList.toggle('flip', flip);
+  bar.querySelector('.eb-white').style.height = `${pct}%`;
+  bar.title = on ? fmtEval(shown) : '';
+  // frecce: repertorio (verde) + mossa migliore del motore (blu)
+  if (cg) {
+    const shapes = [...(ed ? ed.shapes || [] : [])];
+    if (on && top && top.pv[0] && !engine.over) shapes.push({ orig: top.pv[0].slice(0, 2), dest: top.pv[0].slice(2, 4), brush: 'eng' });
+    cg.setAutoShapes(shapes);
+  }
+}
 
 // =====================================================================
 //  Allenamento
@@ -1698,7 +1836,7 @@ setSync(sync ? 'idle' : 'off');
 render();
 if (!handleSyncHash() && sync) syncNow();
 // aggiornamento automatico: se è uscita una versione nuova, ricarica l'app
-const APP_VERSION = '5';
+const APP_VERSION = '6';
 let reloading = false;
 async function checkUpdate() {
   if (reloading || screen === 'trainer' || location.protocol === 'file:') return;
@@ -1717,7 +1855,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 5 * 60000);
 setTimeout(checkUpdate, 3000);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
-window.__app = { get state() { return state; }, get sess() { return sess; }, get ed() { return ed; }, play: (o, d) => (screen === 'trainer' ? onTrainerMove(o, d) : onEditorMove(o, d)) };
+window.__app = { get engine() { return engine; }, get state() { return state; }, get sess() { return sess; }, get ed() { return ed; }, play: (o, d) => (screen === 'trainer' ? onTrainerMove(o, d) : onEditorMove(o, d)) };
 </script>
 </body>
 </html>

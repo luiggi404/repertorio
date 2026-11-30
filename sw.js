@@ -1,8 +1,8 @@
 // Cache per far funzionare l'app anche offline
-const CACHE = 'repertorio-v5';
+const CACHE = 'repertorio-v6';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './icon.png',
-  './lib/chess.js', './lib/chessground.min.js', './lib/chessground.base.css', './lib/chessground.cburnett.css',
+  './lib/chess.js', './lib/chessground.min.js', './lib/chessground.base.css', './lib/chessground.cburnett.css', './lib/stockfish/stockfish-19-lite-single.js', './lib/stockfish/stockfish-19-lite-single.wasm',
 ];
 
 self.addEventListener('install', (e) => {
