@@ -341,11 +341,8 @@
   .ed-info { min-height: 44px; }
   #edActs { min-height: 30px; }
   @media (max-width: 699px) {
-    .board-row { flex-direction: column; gap: 0; width: calc(100% + 32px); margin-inline: -16px; min-width: 0; }
-    .evalbar { width: 100%; height: 7px; border-radius: 0; box-shadow: none; }
-    .evalbar .eb-white { top: 0; bottom: 0; left: 0; right: auto; height: 100%; width: var(--pct, 50%); transition: width .45s ease; }
-    .evalbar.flip .eb-white { left: auto; right: 0; }
-    .evalbar .eb-mid { top: 0; bottom: 0; left: calc(50% - 1px); width: 2px; height: auto; }
+    .board-row { gap: 4px; width: calc(100% + 32px); margin-inline: -16px; padding-left: 3px; min-width: 0; }
+    .evalbar { width: 8px; border-radius: 3px; }
     .board-row .board-wrap, .tr .board-wrap { border-radius: 0; box-shadow: none; }
     .board-row .board, .tr .board { border-radius: 0; }
     .tr .board-wrap { width: calc(100% + 32px); margin-inline: -16px; min-width: 0; max-width: none; }
@@ -1866,7 +1863,7 @@ setSync(sync ? 'idle' : 'off');
 render();
 if (!handleSyncHash() && sync) syncNow();
 // aggiornamento automatico: se è uscita una versione nuova, ricarica l'app
-const APP_VERSION = '7';
+const APP_VERSION = '8';
 let reloading = false;
 async function checkUpdate() {
   if (reloading || screen === 'trainer' || location.protocol === 'file:') return;
