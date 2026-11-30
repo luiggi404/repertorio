@@ -1,23 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#7c5cff"/>
-      <stop offset="1" stop-color="#ff7ac6"/>
+    <linearGradient id="n" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b8ff3c"/>
+      <stop offset=".55" stop-color="#25e7ff"/>
+      <stop offset="1" stop-color="#ff3dd6"/>
     </linearGradient>
+    <filter id="g" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#25e7ff" stroke-opacity=".14" stroke-width="2"/>
+    </pattern>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#g)"/>
-  <g transform="translate(96 96)">
-    <rect width="320" height="320" rx="40" fill="#f6f1ff"/>
-    <rect x="0" y="0" width="80" height="80" fill="#b4a2f5" rx="0"/>
-    <rect x="160" y="0" width="80" height="80" fill="#b4a2f5"/>
-    <rect x="80" y="80" width="80" height="80" fill="#b4a2f5"/>
-    <rect x="240" y="80" width="80" height="80" fill="#b4a2f5"/>
-    <rect x="0" y="160" width="80" height="80" fill="#b4a2f5"/>
-    <rect x="160" y="160" width="80" height="80" fill="#b4a2f5"/>
-    <rect x="80" y="240" width="80" height="80" fill="#b4a2f5"/>
-    <rect x="240" y="240" width="80" height="80" fill="#b4a2f5"/>
+  <rect width="512" height="512" fill="#070a1f"/>
+  <rect width="512" height="512" fill="url(#grid)"/>
+  <ellipse cx="256" cy="520" rx="300" ry="150" fill="#ff3dd6" fill-opacity=".28"/>
+  <path d="M60 40H452L472 60V452L452 472H60L40 452V60Z" fill="none" stroke="#ff3dd6" stroke-width="10" filter="url(#g)"/>
+  <g filter="url(#g)" fill="none" stroke="url(#n)" stroke-width="20" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M176 400H352C352 352 336 316 312 286C320 256 318 224 302 196L328 158L278 164C228 144 172 166 150 218L112 278C106 290 114 304 128 304H156C168 304 178 296 182 286L192 268C196 294 184 320 162 342C150 354 176 380 176 400Z"/>
+    <path d="M264 212h1"/>
   </g>
-  <path d="M206 392h150c0-40-14-70-34-96 6-24 4-50-8-74l22-30-42 4c-40-16-86 2-104 44l-34 52c-6 10 0 22 12 22h22c10 0 18-6 22-14l8-14c4 22-6 44-24 62-10 10-12 26-12 44z" fill="#2b2250" stroke="#fff" stroke-width="12" stroke-linejoin="round"/>
-  <circle cx="262" cy="196" r="10" fill="#fff"/>
-  <path d="M296 150l40-58 6 66z" fill="#ffd34d" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
 </svg>
